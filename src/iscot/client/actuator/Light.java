@@ -69,8 +69,20 @@ public class Light extends Client{
 
 			// TODO: receive and handle messages from server
 			
+			while(true){
+				Object event = client.receiveEvent();
+				if(event instanceof AreaLightingOrderEvent){
+					AreaLightingOrderEvent levent = ((AreaLightingOrderEvent) event);
+					if(levent.getArea() == client.getArea()){
+						light.setLigada(levent.isOn());
+						light.setIntensidade((int) levent.getIntensity());
+					} 
+				}
+			}
+
 			// TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
 
+			/*
 			// Exemplo para desligar
 			Thread.sleep(3000);
 			AreaLightingOrderEvent ordemOff = new AreaLightingOrderEvent(area, false);
@@ -82,6 +94,7 @@ public class Light extends Client{
 			AreaLightingOrderEvent ordemOn = new AreaLightingOrderEvent(area, true);
 			System.out.println("Ordem recebida - " + ordemOn);
 			light.setAtivo(ordemOn.isOn());
+			*/
 		}
 	}
 }

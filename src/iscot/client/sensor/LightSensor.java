@@ -56,6 +56,13 @@ public class LightSensor extends Client{
 				    	// TODO handle change in sensor
 				    	LightSensorEvent lse = new LightSensorEvent(area, valor);
 						System.out.println("LightSensor: " + lse.getValue() + "% na área- " + lse.getArea());
+
+						// Fase 6
+						try {
+							client.sendEvent(lse);
+						} catch (IOException e) {
+							e.printStackTrace();
+						}
 				    });
 			painel.add(sensorControl,BorderLayout.CENTER);
 			janela.setContentPane(painel);

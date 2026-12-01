@@ -27,6 +27,27 @@ public class LightDecider extends Client{
             // register with the server
             client.registerWithServer();
 
+            while(true){
+                Object event = client.receiveEvent();
+                if(event instanceof LightSensorEvent){
+                    LightSensorEvent levent = ((LightSensorEvent) event);
+                    AreaLightingOrderEvent order;
+                    if(levent.getArea().equals(client.getArea())){
+                        if(levent.getValue() > 40){
+                            order = new AreaLightingOrderEvent(area, false, 0);
+                            client.sendEvent(order);
+                        } else if(levent.getValue() >20 && levent.getValue() <= 40){
+                            order = new AreaLightingOrderEvent(area, true, 50);
+                            client.sendEvent(order);
+                        } else {
+                            order = new AreaLightingOrderEvent(area, true, 100);
+                            client.sendEvent(order);
+                        }
+                    }
+                }
+            }
+
+            /*
             // Receção da leitura do  sensor
             Thread.sleep(3000);
             LightSensorEvent lse = new LightSensorEvent(area, 10.5);
@@ -35,7 +56,7 @@ public class LightDecider extends Client{
             boolean on = lse.getValue() < 30;
             AreaLightingOrderEvent ordemParaAtuador = new AreaLightingOrderEvent(area, on);
             System.out.println("Emitiu-se a ordem para  " + ordemParaAtuador);
-
+            */
         }
     }
 }
