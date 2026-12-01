@@ -56,6 +56,13 @@ public class HumiditySensor extends Client{
 				    	// TODO handle change in sensor
 				    	HumiditySensorEvent hse = new HumiditySensorEvent(area, valor);
 						System.out.println("HumiditySensorEvent: " + hse.getValue() + "% na área - " + hse.getArea());
+
+						// Fase 6
+						try {
+							client.sendEvent(hse);
+						} catch (IOException e) {
+							e.printStackTrace();
+						}
 				    });
 			painel.add(sensorControl,BorderLayout.CENTER);
 			janela.setContentPane(painel);

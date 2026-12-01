@@ -69,9 +69,20 @@ public class Ventilator extends Client{
 			ventilator.setAtivo(true);
 
 			// TODO: receive and handle messages from server
+
+			while(true){
+				Object event = client.receiveEvent();
+				if(event instanceof AreaVentilationOrderEvent){
+					AreaVentilationOrderEvent vevent = (AreaVentilationOrderEvent) event;
+					if(vevent.getArea().equals(client.getArea())){
+						ventilator.setAtivo(vevent.isActivate());
+					}
+				}
+			}
 			
 			// TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
 
+			/*
 			//Exemplo para desligar
 			Thread.sleep(3000);
 			AreaVentilationOrderEvent ordemOff = new AreaVentilationOrderEvent(area, false);
@@ -83,6 +94,7 @@ public class Ventilator extends Client{
 			AreaVentilationOrderEvent ordemOn = new AreaVentilationOrderEvent(area, true);
 			System.out.println("Ordem recebida - " + ordemOn);
 			ventilator.setAtivo(ordemOn.isActivate());
+			*/
 		}
 	}
 }

@@ -17,6 +17,7 @@ import iscot.client.gui.IrrigationIcon;
 import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.event.AreaIrrigationOrderEvent;
+import iscot.event.Event;
 
 public class Irrigation extends Client{
 
@@ -69,7 +70,21 @@ public class Irrigation extends Client{
 			irrig.setAtivo(true);
 
 			// TODO: receive and handle messages from server
+
+			// Fase 7
+			while(true){
+				Object event = client.receiveEvent();
+				if(event instanceof AreaIrrigationOrderEvent && ((AreaIrrigationOrderEvent) event).getType() == Type.DECIDER && ((AreaIrrigationOrderEvent) event).getArea() == client.getArea()){
+					Thread.sleep(2000);
+					irrig.setAtiva(((AreaIrrigationOrderEvent) event).isActivate());
+					irrig.setZona(1);
+					
+				}
+			}
 			
+			// TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
+
+			/*
 			// TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
 
 			// Exemplo para desligar
@@ -83,6 +98,7 @@ public class Irrigation extends Client{
 			AreaIrrigationOrderEvent ordemOn = new AreaIrrigationOrderEvent(area, true);
 			System.out.println("Ordem recebida - " + ordemOn);
 			irrig.setAtivo(ordemOn.isActivate());
+			*/
 		}
 	}
 }

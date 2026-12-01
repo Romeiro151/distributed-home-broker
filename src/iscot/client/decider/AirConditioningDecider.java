@@ -59,23 +59,26 @@ public class AirConditioningDecider extends Client{
             // Fase 6
             while(true){
 				Object event = client.receiveEvent();
-				if(event instanceof TemperatureSensorEvent && ((TemperatureSensorEvent) event).getType() == Type.SENSOR && ((TemperatureSensorEvent) event).getArea() == client.getArea()){
-					if(((TemperatureSensorEvent) event).getValue() > 30){
-                        AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Frio);
-						client.sendEvent(order);
-					}
-                    else if(((TemperatureSensorEvent) event).getValue() < 16){
-                        AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Aquecimento);
-						client.sendEvent(order);
-					}
-                    else if(((TemperatureSensorEvent) event).getValue() > 19 && ((TemperatureSensorEvent) event).getValue() < 21){
-                        AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Desligado);
-						client.sendEvent(order);
-					}
-                    else{
-                        AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Ventilacao);
-						client.sendEvent(order);
+				if(event instanceof TemperatureSensorEvent){
+                    if(((TemperatureSensorEvent) event).getArea() == client.getArea()){
+                        if(((TemperatureSensorEvent) event).getValue() > 30){
+                            AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Frio);
+                            client.sendEvent(order);
+                        }
+                        else if(((TemperatureSensorEvent) event).getValue() < 16){
+                            AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Aquecimento);
+                            client.sendEvent(order);
+                        }
+                        else if(((TemperatureSensorEvent) event).getValue() > 19 && ((TemperatureSensorEvent) event).getValue() < 21){
+                            AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Desligado);
+                            client.sendEvent(order);
+                        }
+                        else{
+                            AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Ventilacao);
+                            client.sendEvent(order);
+                        }
                     }
+					
 				}
 			}
         }

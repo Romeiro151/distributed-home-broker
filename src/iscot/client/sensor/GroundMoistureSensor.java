@@ -56,6 +56,13 @@ public class GroundMoistureSensor extends Client{
 				    	// TODO handle change in sensor
 				    	GroundMoistureSensorEvent gmse = new GroundMoistureSensorEvent(area, valor);
 						System.out.println("GroundMoistureSensorEvent: " + gmse.getValue() + "% na área - " + gmse.getArea());
+
+						// Fase 6
+						try {
+							client.sendEvent(gmse);
+						} catch (IOException e) {
+							e.printStackTrace();
+						}
 				    });
 			painel.add(sensorControl,BorderLayout.CENTER);
 			janela.setContentPane(painel);

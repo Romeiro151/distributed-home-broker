@@ -6,6 +6,8 @@ import iscot.client.Client;
 import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.event.HumiditySensorEvent;
+import iscot.event.LightSensorEvent;
+import iscot.event.AreaLightingOrderEvent;
 import iscot.event.AreaVentilationOrderEvent;
 
 public class VentilatorDecider extends Client{
@@ -27,6 +29,24 @@ public class VentilatorDecider extends Client{
             // register with the server
             client.registerWithServer();
 
+            while(true){
+                Object event = client.receiveEvent();
+                if(event instanceof HumiditySensorEvent){
+                    HumiditySensorEvent hevent = ((HumiditySensorEvent) event);
+                    AreaVentilationOrderEvent order;
+                    if(hevent.getArea().equals(client.getArea())){
+                        if(hevent.getValue() > 60){
+                            order = new AreaVentilationOrderEvent(area, true);
+                            client.sendEvent(order);
+                        } else {
+                            order = new AreaVentilationOrderEvent(area, false);
+                            client.sendEvent(order);
+                        }
+                    }
+                }
+            }
+
+            /*
             // Receção da leitura do  sensor
             Thread.sleep(3000);
             HumiditySensorEvent hse = new HumiditySensorEvent(area, 80.3);
@@ -35,7 +55,7 @@ public class VentilatorDecider extends Client{
             boolean on = hse.getValue() > 75;
             AreaVentilationOrderEvent ordemParaAtuador = new AreaVentilationOrderEvent(area, on);
             System.out.println("Emitiu-se a ordem para  " + ordemParaAtuador);
-
+            */
         }
     }
 }
