@@ -1,6 +1,7 @@
 package iscot.event;
 
 import iscot.enums.Areas;
+import iscot.enums.Category;
 
 // Classe que representa eventos que contêm sinais emitidos pelos sensores.
 public class TemperatureSensorEvent extends SensorEvent {
@@ -21,5 +22,10 @@ public class TemperatureSensorEvent extends SensorEvent {
     @Override
     public String toString() {
         return "Temperature Sensor -[" + super.toString() +"] - Leu: " + getValue() + "ºC";
+    }
+
+    @Override
+    public Category getCategory() {
+        return Category.TEMPERATURE;
     }
 }

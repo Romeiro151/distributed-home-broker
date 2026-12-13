@@ -1,7 +1,7 @@
 package iscot.event;
 
 import iscot.enums.Areas;
-
+import iscot.enums.Category;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -33,6 +33,10 @@ public abstract class Event implements Serializable {
 
     public void setDeviceID(String deviceID){
         this.deviceID = deviceID;
+    }
+
+    public Category getCategory(){
+        return null;
     }
 
     //To String

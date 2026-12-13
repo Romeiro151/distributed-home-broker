@@ -36,11 +36,11 @@ public class BlockingQueue<T> {
         while(elementos.isEmpty()){
             wait(); // espera até haver um evento
         }
-        
+
         return elementos.peekFirst(); // devolve null se estiver vazia
     }
 
-    public boolean isEmpty(){
+    public synchronized boolean isEmpty(){
         return elementos.isEmpty();
     }
 }

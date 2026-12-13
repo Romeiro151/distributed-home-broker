@@ -12,6 +12,7 @@ import javax.swing.JTextArea;
 import iscot.client.Client;
 import iscot.client.gui.LightIcon;
 import iscot.enums.Areas;
+import iscot.enums.Category;
 import iscot.enums.Type;
 import iscot.event.AreaLightingOrderEvent;
 import iscot.event.Event;
@@ -45,7 +46,7 @@ public class Light extends Client{
 			Light client = new Light(args[0], Integer.parseInt(args[1]), area);
 			
 			// TODO register with the server
-			client.registerWithServer();
+			client.registerWithServer(Category.LIGHTING);
 
 			JFrame janela = new JFrame("Luz em "+area);
 			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

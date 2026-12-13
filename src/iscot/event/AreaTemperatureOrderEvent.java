@@ -2,6 +2,7 @@ package iscot.event;
 
 import iscot.enums.Areas;
 import iscot.enums.AirConditioningMode;
+import iscot.enums.Category;
 
 // Classe que representa a leitura dos eventos e emitirão ordens de alto nível.
 public class AreaTemperatureOrderEvent extends HighOrderLevelEvent {
@@ -22,5 +23,10 @@ public class AreaTemperatureOrderEvent extends HighOrderLevelEvent {
     @Override
     public String toString(){
         return "Temperature - [" + super.toString() + "] - Action: " + getMode();
+    }
+
+    @Override
+    public Category getCategory() {
+        return Category.TEMPERATURE;
     }
 }

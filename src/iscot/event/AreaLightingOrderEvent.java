@@ -1,6 +1,7 @@
 package iscot.event;
 
 import iscot.enums.Areas;
+import iscot.enums.Category;
 
 // Classe que representa a leitura dos eventos e emitirão ordens de alto nível.
 public class AreaLightingOrderEvent extends HighOrderLevelEvent {
@@ -28,5 +29,10 @@ public class AreaLightingOrderEvent extends HighOrderLevelEvent {
     @Override
     public String toString(){
         return "Lightning - [" + super.toString() + "] - Action: " + (isOn ? "TURN ON" : "TURN OFF");
+    }
+
+    @Override
+    public Category getCategory(){
+        return Category.LIGHTING;
     }
 }

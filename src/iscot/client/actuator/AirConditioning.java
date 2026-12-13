@@ -13,6 +13,7 @@ import iscot.client.Client;
 
 import iscot.client.gui.ACIcon;
 import iscot.enums.Areas;
+import iscot.enums.Category;
 import iscot.enums.Type;
 import iscot.event.AreaTemperatureOrderEvent;
 import iscot.event.Event;
@@ -48,7 +49,7 @@ public class AirConditioning extends Client{
 			AirConditioning client = new AirConditioning(args[0], Integer.parseInt(args[1]), area);
 			
 			// TODO register with the server
-			client.registerWithServer();
+			client.registerWithServer(Category.TEMPERATURE);
 			
 			JFrame janela = new JFrame("AC em "+ area);
 			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
