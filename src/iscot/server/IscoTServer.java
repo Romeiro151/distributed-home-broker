@@ -81,7 +81,6 @@ public class IscoTServer {
                         destinatarios.add(c);
                     }
                 }
-            }
 
             if(destinatarios.isEmpty()){
                 System.out.println("[Tópico " + t.getNome() + "] Sem clientes subscritos, evento descartado: " + evento);
@@ -125,7 +124,7 @@ public class IscoTServer {
     }
 
     // Adiciona evento no servidor a ser tratado (Fase 7)
-    public void addEvent(Event event) throws InterruptedException {
+    public synchronized void addEvent(Event event) {
         ClientHandler cliente = null;
         for(ClientHandler c : clientesConectados){
             if(Objects.equals(c.getDeviceId(), event.getDeviceID())){
