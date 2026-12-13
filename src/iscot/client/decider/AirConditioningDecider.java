@@ -7,6 +7,8 @@ import iscot.enums.AirConditioningMode;
 import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.event.AreaTemperatureOrderEvent;
+import iscot.event.AreaVentilationOrderEvent;
+import iscot.event.HumiditySensorEvent;
 import iscot.event.TemperatureSensorEvent;
 
 public class AirConditioningDecider extends Client{
@@ -60,7 +62,7 @@ public class AirConditioningDecider extends Client{
 				Object event = client.receiveEvent();
 				if(event instanceof TemperatureSensorEvent){
                     if(((TemperatureSensorEvent) event).getArea() == client.getArea()){
-                        if(((TemperatureSensorEvent) event).getValue() > 30){
+                        if(((TemperatureSensorEvent) event).getValue() >= 30){
                             AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Frio);
                             client.sendEvent(order);
                         }
@@ -68,7 +70,7 @@ public class AirConditioningDecider extends Client{
                             AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Aquecimento);
                             client.sendEvent(order);
                         }
-                        else if(((TemperatureSensorEvent) event).getValue() > 19 && ((TemperatureSensorEvent) event).getValue() < 21){
+                        else if(((TemperatureSensorEvent) event).getValue() >= 16 && ((TemperatureSensorEvent) event).getValue() < 30){
                             AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Desligado);
                             client.sendEvent(order);
                         }
@@ -79,6 +81,19 @@ public class AirConditioningDecider extends Client{
                     }
 					
 				}
+                else if(event instanceof HumiditySensorEvent){
+                    HumiditySensorEvent hevent = ((HumiditySensorEvent) event);
+                    AreaTemperatureOrderEvent order;
+                    if(hevent.getArea().equals(client.getArea())){
+                        if(hevent.getValue() > 60){
+                            order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Ventilacao);
+                            client.sendEvent(order);
+                        } else {
+                            order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Desligado);
+                            client.sendEvent(order);
+                        }
+                    }
+                }
 			}
         }
     }

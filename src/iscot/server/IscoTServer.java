@@ -16,7 +16,7 @@ import iscot.event.ReceptionConfirmationEvent;
 
 public class IscoTServer {
     public static final int PORTO = 8080;
-    public static final int TEMPO_ESPERA_COUNTDOWN = 1000;
+    public static final int TEMPO_ESPERA_COUNTDOWN = 3000;
 
     private final int porto;
     private int numeroProxID = 1;
