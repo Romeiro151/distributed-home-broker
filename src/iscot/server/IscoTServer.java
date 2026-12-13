@@ -67,18 +67,20 @@ public class IscoTServer {
         while(!Thread.currentThread().isInterrupted()) {
             Event evento = t.proximoEvento();                        // bloqueia se a fila estiver vazia
 
-             List<ClientHandler> destinatarios = new ArrayList<>();
+            List<ClientHandler> destinatarios = new ArrayList<>();
 
-            if(evento instanceof SensorEvent){
-                for(ClientHandler c : clientesConectados) {
-                    if(c.getClientType() == Type.DECIDER && Objects.equals(c.getArea(), evento.getArea())){
-                        destinatarios.add(c);
+            synchronized(this){
+                if(evento instanceof SensorEvent){
+                    for(ClientHandler c : clientesConectados) {
+                        if(c.getClientType() == Type.DECIDER && Objects.equals(c.getArea(), evento.getArea())){
+                            destinatarios.add(c);
+                        }
                     }
-                }
-            }else if(evento instanceof HighOrderLevelEvent){
-                for (ClientHandler c : clientesConectados){
-                    if(c.getClientType() == Type.ACTUATOR && Objects.equals(c.getArea(),evento.getArea())){
-                        destinatarios.add(c);
+                }else if(evento instanceof HighOrderLevelEvent){
+                    for (ClientHandler c : clientesConectados){
+                        if(c.getClientType() == Type.ACTUATOR && Objects.equals(c.getArea(),evento.getArea())){
+                            destinatarios.add(c);
+                        }
                     }
                 }
             }
@@ -102,7 +104,7 @@ public class IscoTServer {
     }
 
     public boolean receptionHandler(ReceptionConfirmationEvent event, ClientHandler client){
-        if(event.getEvent() == null && event.getStatus().equals("TO")){
+        if(event.getStatus().equals("OK") || event.getStatus().equals("TO")){ // TO -> Timeout
             boolean atual = topicoOrdens.confirm(client, event.getEvent());
             if(!atual){
                 System.out.println("[IscoT Server] - Confirmação ignorada de [" + client.getDeviceId() + "]: o evento já não está à cabeça do tópico " + topicoOrdens.getNome());
@@ -159,7 +161,7 @@ public class IscoTServer {
             return topicoSensor.consume(client);
         }
         else if(client.getClientType() == Type.ACTUATOR){
-            topicoOrdens.consume(client);
+            return topicoOrdens.consume(client);
         }
         throw new IllegalStateException("O cliente " + client.getDeviceId() + " não consome eventos.");
     }
@@ -173,9 +175,7 @@ public class IscoTServer {
 
     // Remove cliente
     public synchronized void removeClient(ClientHandler client){
-        synchronized (this) {
-            clientesConectados.remove(client);
-        }
+        clientesConectados.remove(client);
         topicoSensor.removeClient(client);
         topicoOrdens.removeClient(client);
     }
