@@ -1,14 +1,9 @@
 package iscot.client.actuator;
 
 import java.awt.BorderLayout;
-import java.awt.GridLayout;
 import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
-import java.net.Socket;
 import java.net.UnknownHostException;
 
-import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -19,6 +14,8 @@ import iscot.client.gui.LightIcon;
 import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.event.AreaLightingOrderEvent;
+import iscot.event.Event;
+import iscot.event.ReceptionConfirmationEvent;
 
 public class Light extends Client{
 
@@ -78,13 +75,22 @@ public class Light extends Client{
 			
 			while(true){
 				Object event = client.receiveEvent();
-				if(event instanceof AreaLightingOrderEvent){
-					AreaLightingOrderEvent levent = ((AreaLightingOrderEvent) event);
-					if(levent.getArea() == client.getArea()){
-						light.setLigada(levent.isOn());
-						light.setIntensidade((int) levent.getIntensity());
-						logs.append(levent.toString() + "\n");
-					} 
+				try{	
+					if(event instanceof AreaLightingOrderEvent){
+						AreaLightingOrderEvent levent = ((AreaLightingOrderEvent) event);
+						if(levent.getArea() == client.getArea()){
+							light.setLigada(levent.isOn());
+							light.setIntensidade((int) levent.getIntensity());
+							logs.append(levent.toString() + "\n");
+							ReceptionConfirmationEvent ack = new ReceptionConfirmationEvent(area, (Event) event, "OK");
+							ack.setDeviceID(client.getDeviceID());
+							client.sendEvent(ack);
+						} 
+					}
+				} catch (Exception e){
+					ReceptionConfirmationEvent nack = new ReceptionConfirmationEvent(area, (Event) event, "NOK");
+					nack.setDeviceID(client.getDeviceID());
+					client.sendEvent(nack);
 				}
 			}
 

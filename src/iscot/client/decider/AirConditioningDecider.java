@@ -3,7 +3,6 @@ package iscot.client.decider;
 import java.io.IOException;
 
 import iscot.client.Client;
-import iscot.client.actuator.Ventilator;
 import iscot.enums.AirConditioningMode;
 import iscot.enums.Areas;
 import iscot.enums.Type;

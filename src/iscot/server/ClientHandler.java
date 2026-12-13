@@ -2,7 +2,10 @@ package iscot.server;
 
 import iscot.enums.Areas;
 import iscot.event.Event;
+import iscot.event.HighOrderLevelEvent;
+import iscot.event.ReceptionConfirmationEvent;
 import iscot.event.RegistrationEvent;
+import iscot.event.SensorEvent;
 import iscot.enums.Type;
 
 import java.io.EOFException;
@@ -10,7 +13,6 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
-import java.util.ArrayList;
 
 public class ClientHandler extends Thread {
     private final Socket socket;
@@ -127,18 +129,44 @@ public class ClientHandler extends Thread {
 
         while(!Thread.currentThread().isInterrupted()){
             Object objeto = in.readObject();
-            if(objeto instanceof Event event){
-                if(deviceId.equals(event.getDeviceID())){
+            if(objeto instanceof SensorEvent || objeto instanceof HighOrderLevelEvent){
+                if(deviceId.equals(((Event) objeto).getDeviceID())){
                     if(clientType == Type.SENSOR){
-                        System.out.println("[" + deviceId + " | " + event.getArea() + "] Leitura recebida: " + event);
+                        System.out.println("[" + deviceId + " | " + ((Event) objeto).getArea() + "] Leitura recebida: " + ((Event) objeto));
                     }else if(clientType == Type.DECIDER){
-                        System.out.println("[" + deviceId + " | " + event.getArea() + "] Ordem enviada: " + event);
+                        System.out.println("[" + deviceId + " | " + ((Event) objeto).getArea() + "] Ordem enviada: " + ((Event) objeto));
                     }
-                    server.addEvent(event);
+                    server.addEvent(((Event) objeto));
                 }else{
                     System.err.println("[" + deviceId +"] O evento não pertence a este cliente");
                 }
-            }else{
+            }
+            //Fase 8
+            else if(objeto instanceof ReceptionConfirmationEvent){
+                if(deviceId.equals(((ReceptionConfirmationEvent) objeto).getDeviceID()) && clientType == Type.ACTUATOR){
+                    boolean success = server.receptionHandler((ReceptionConfirmationEvent) objeto, this);
+                    int timeout = 10;
+                    int count = 0;
+                    while(!success && count != timeout){
+                        synchronized (out) {
+                            out.reset();
+                            out.writeObject(((ReceptionConfirmationEvent) objeto).getEvent());
+                            out.flush();
+                        }
+                        Object evento = in.readObject();
+                        if(evento instanceof ReceptionConfirmationEvent){
+                            if(deviceId.equals(((ReceptionConfirmationEvent) evento).getDeviceID()) && clientType == Type.ACTUATOR){
+                                success = server.receptionHandler((ReceptionConfirmationEvent) evento, this);
+                            }
+                        }
+                        count++;
+                    }
+                    if(!success && count != 0){
+                        server.receptionHandler(new ReceptionConfirmationEvent(getArea(), null, "TO"), this);
+                    }
+                }
+            }
+            else{
                 System.err.println("[" + deviceId + "] Foi recebido um objeto que não pertence a este cliente.");
             }
         }

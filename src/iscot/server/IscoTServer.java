@@ -8,11 +8,11 @@ import java.util.List;
 import java.util.Objects;
 
 import iscot.ModifiedCountDownLatch;
-import iscot.client.Client;
 import iscot.enums.Type;
 import iscot.event.Event;
 import iscot.event.SensorEvent;
 import iscot.event.HighOrderLevelEvent;
+import iscot.event.ReceptionConfirmationEvent;
 
 public class IscoTServer {
     public static final int PORTO = 8080;
@@ -22,6 +22,7 @@ public class IscoTServer {
     private int numeroProxID = 1;
     private List<ClientHandler> clientesConectados = new ArrayList<>();
     private List<ClientHandler> clientesEventoAtual = new ArrayList<>();
+    private List<ClientHandler> clientesAAguardarConfirmacao = new ArrayList<>();
     private List<Event> eventos = new ArrayList<>();
     private ModifiedCountDownLatch mcdl;
 
@@ -87,6 +88,8 @@ public class IscoTServer {
                     }
                 }
 
+                clientesAAguardarConfirmacao = new ArrayList<>(clientesEventoAtual);
+
                 if(clientesEventoAtual.isEmpty()){
                     eventos.remove(0);
                     continue;
@@ -114,6 +117,28 @@ public class IscoTServer {
         return prefix + "-" + (numeroProxID++);
     }
 
+    public boolean receptionHandler(ReceptionConfirmationEvent event, ClientHandler client){
+        if(event.getEvent() == null && event.getStatus().equals("TO")){
+            System.out.println("Timeout - [" + client.getDeviceId() + " | " + event.getArea() + "] não executou em nenhum momento a ordem: " + event);
+            
+            if(clientesAAguardarConfirmacao.remove(client) && mcdl != null){
+                mcdl.countdown();
+            }
+            return true;
+        }
+        else if(event.getStatus().equals("OK")){
+            System.out.println("Ordem confirmada pelo: [" + client.getDeviceId() + " | " + event.getArea() + "] " + event);
+            if(clientesAAguardarConfirmacao.remove(client) && mcdl != null){
+                mcdl.countdown();
+            }
+            return true;
+        } 
+        else if(event.getStatus().equals("NOK")){
+            System.out.println("Ordem não executada pelo: [" + client.getDeviceId() + " | " + event.getArea() + "] Retransmissão: " + event);
+        }
+        return false;
+    }
+
     // Adiciona evento no servidor a ser tratado (Fase 7)
     public synchronized void addEvent(Event event) {
         ClientHandler cliente = null;
@@ -137,11 +162,18 @@ public class IscoTServer {
         while (eventos.isEmpty() || !clientesEventoAtual.contains(client)){
             wait();
         }
+
+        Event evento = eventos.get(0);
         clientesEventoAtual.remove(client);
-        if(mcdl != null){
-            mcdl.countdown();
+        
+        // Não fazer countdown num atuador se o servidor ainda não recebeu ReceptionConfirmationEvent
+        if(client.getClientType() != Type.ACTUATOR){
+            if(mcdl != null){
+                mcdl.countdown();
+            }
         }
-        return eventos.get(0);
+        
+        return evento;
     }
 
     // Registra cliente
