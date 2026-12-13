@@ -11,6 +11,8 @@ import java.net.UnknownHostException;
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 
 import iscot.client.Client;
 import iscot.client.gui.LightIcon;
@@ -50,7 +52,7 @@ public class Ventilator extends Client{
 			client.registerWithServer();
 
 			JFrame janela = new JFrame("Ventilador em "+area);
-			janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
 		
 			
@@ -64,6 +66,11 @@ public class Ventilator extends Client{
 			janela.setMinimumSize(janela.getSize());
 			janela.pack();
 			janela.setVisible(true);
+
+			//Janela de logs
+			JTextArea logs = new JTextArea(5, 30);
+			logs.setEditable(false);
+			painel.add(new JScrollPane(logs), BorderLayout.SOUTH);
 			
 			Thread.sleep(5000);
 			ventilator.setAtivo(true);
@@ -76,6 +83,7 @@ public class Ventilator extends Client{
 					AreaVentilationOrderEvent vevent = (AreaVentilationOrderEvent) event;
 					if(vevent.getArea().equals(client.getArea())){
 						ventilator.setAtivo(vevent.isActivate());
+						logs.append(vevent.toString() + "\n");
 					}
 				}
 			}

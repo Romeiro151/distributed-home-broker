@@ -11,6 +11,8 @@ import java.net.UnknownHostException;
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 
 import iscot.client.Client;
 import iscot.client.gui.LightIcon;
@@ -49,7 +51,7 @@ public class Light extends Client{
 			client.registerWithServer();
 
 			JFrame janela = new JFrame("Luz em "+area);
-			janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
 		
 			
@@ -64,6 +66,11 @@ public class Light extends Client{
 			janela.pack();
 			janela.setVisible(true);
 			
+			//Janela de logs
+			JTextArea logs = new JTextArea(5, 30);
+			logs.setEditable(false);
+			painel.add(new JScrollPane(logs), BorderLayout.SOUTH);
+			
 			Thread.sleep(5000);
 			light.setAtivo(true);
 
@@ -76,6 +83,7 @@ public class Light extends Client{
 					if(levent.getArea() == client.getArea()){
 						light.setLigada(levent.isOn());
 						light.setIntensidade((int) levent.getIntensity());
+						logs.append(levent.toString() + "\n");
 					} 
 				}
 			}

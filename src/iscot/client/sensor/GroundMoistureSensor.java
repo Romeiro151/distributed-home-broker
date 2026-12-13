@@ -44,7 +44,7 @@ public class GroundMoistureSensor extends Client{
 			client.registerWithServer();
 
 			JFrame janela = new JFrame("Humidade do solo em "+area);
-			janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
 			
 			// Criar os componentes gráficos

@@ -81,9 +81,10 @@ public class Client {
         }
     }
 
-    private String getDeviceID(){
+    public String getDeviceID(){
         return deviceID;
     }
+    
     public LocalDateTime getTimestamp(){
         return timestamp;
     }

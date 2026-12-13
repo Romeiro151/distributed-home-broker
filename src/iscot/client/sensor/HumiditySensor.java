@@ -44,7 +44,7 @@ public class HumiditySensor extends Client{
 			client.registerWithServer();
 
 			JFrame janela = new JFrame("Humidade em "+area);
-			janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
 			
 			// Criar os componentes gráficos
