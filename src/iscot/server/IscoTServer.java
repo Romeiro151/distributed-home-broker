@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import iscot.BlockingQueue;
 import iscot.ModifiedCountDownLatch;
 import iscot.enums.Type;
 import iscot.event.Event;
@@ -24,7 +23,7 @@ public class IscoTServer {
     private List<ClientHandler> clientesConectados = new ArrayList<>();
     private List<ClientHandler> clientesEventoAtual = new ArrayList<>();
     private List<ClientHandler> clientesAAguardarConfirmacao = new ArrayList<>();
-    private BlockingQueue<Event> eventos = new BlockingQueue<>(20);
+    private List<Event> eventos = new ArrayList<>();
     private ModifiedCountDownLatch mcdl;
 
     public IscoTServer(int porto){
@@ -66,40 +65,49 @@ public class IscoTServer {
         while(!Thread.currentThread().isInterrupted()) {
             Event evento;
             ModifiedCountDownLatch mLatch;
-                
-            evento = eventos.peek();
-            clientesEventoAtual.clear();
 
-            if(evento instanceof SensorEvent){
-                for(ClientHandler c : clientesConectados) {
-                    if(c.getClientType() == Type.DECIDER && Objects.equals(c.getArea(), evento.getArea())){
-                        clientesEventoAtual.add(c);
+            synchronized (this){
+                while(eventos.isEmpty()){
+                    wait();
+                }
+
+                evento = eventos.get(0);
+                clientesEventoAtual.clear();
+
+                if(evento instanceof SensorEvent){
+                    for(ClientHandler c : clientesConectados) {
+                        if(c.getClientType() == Type.DECIDER && Objects.equals(c.getArea(), evento.getArea())){
+                            clientesEventoAtual.add(c);
+                        }
+                    }
+                }else if(evento instanceof HighOrderLevelEvent){
+                    for (ClientHandler c : clientesConectados){
+                        if(c.getClientType() == Type.ACTUATOR && Objects.equals(c.getArea(),evento.getArea())){
+                            clientesEventoAtual.add(c);
+                        }
                     }
                 }
-            }else if(evento instanceof HighOrderLevelEvent){
-                for (ClientHandler c : clientesConectados){
-                    if(c.getClientType() == Type.ACTUATOR && Objects.equals(c.getArea(),evento.getArea())){
-                        clientesEventoAtual.add(c);
-                    }
+
+                clientesAAguardarConfirmacao = new ArrayList<>(clientesEventoAtual);
+
+                if(clientesEventoAtual.isEmpty()){
+                    eventos.remove(0);
+                    continue;
                 }
+
+                mLatch = new ModifiedCountDownLatch(clientesEventoAtual.size());
+                this.mcdl = mLatch;
+                notifyAll();
             }
-
-            clientesAAguardarConfirmacao = new ArrayList<>(clientesEventoAtual);
-
-            if(clientesEventoAtual.isEmpty()){
-                eventos.take();
-                continue;
-            }
-
-            mLatch = new ModifiedCountDownLatch(clientesEventoAtual.size());
-            this.mcdl = mLatch;
 
             mLatch.await(TEMPO_ESPERA_COUNTDOWN);
 
-            clientesEventoAtual.clear();
-            this.mcdl = null;
-            if(!eventos.isEmpty()){
-                eventos.take();
+            synchronized (this){
+                clientesEventoAtual.clear();
+                this.mcdl = null;
+                if(!eventos.isEmpty()){
+                    eventos.remove(0);
+                }
             }
         }
     }
@@ -132,7 +140,7 @@ public class IscoTServer {
     }
 
     // Adiciona evento no servidor a ser tratado (Fase 7)
-    public void addEvent(Event event) throws InterruptedException {
+    public synchronized void addEvent(Event event) {
         ClientHandler cliente = null;
         for(ClientHandler c : clientesConectados){
             if(Objects.equals(c.getDeviceId(), event.getDeviceID())){
@@ -142,7 +150,7 @@ public class IscoTServer {
         }
 
         if((cliente.getClientType() == Type.SENSOR && event instanceof SensorEvent) || (cliente.getClientType() == Type.DECIDER && event instanceof HighOrderLevelEvent)){
-            eventos.put(event);
+            eventos.add(event);
             notifyAll();
         }else{
             System.err.println("[IscoT Server] - Evento rejeitado, pois o cliente: " + cliente.getDeviceId() + " (" + cliente.getClientType() + ") não pode lançar um evento " + event.getClass().getSimpleName());
@@ -150,12 +158,12 @@ public class IscoTServer {
     }
 
     // Consome evento do servidor (Fase 7)
-    public Event consume(ClientHandler client) throws InterruptedException {
+    public synchronized Event consume(ClientHandler client) throws InterruptedException {
         while (eventos.isEmpty() || !clientesEventoAtual.contains(client)){
             wait();
         }
 
-        Event evento = eventos.peek();
+        Event evento = eventos.get(0);
         clientesEventoAtual.remove(client);
         
         // Não fazer countdown num atuador se o servidor ainda não recebeu ReceptionConfirmationEvent
