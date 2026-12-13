@@ -16,7 +16,7 @@ import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.event.AreaTemperatureOrderEvent;
 import iscot.event.Event;
-import iscot.event.TemperatureSensorEvent;
+import iscot.event.ReceptionConfirmationEvent;
 import iscot.enums.AirConditioningMode;
 
 public class AirConditioning extends Client{
@@ -81,14 +81,24 @@ public class AirConditioning extends Client{
 				if(event instanceof AreaTemperatureOrderEvent && ((AreaTemperatureOrderEvent) event).getType() == Type.DECIDER && ((AreaTemperatureOrderEvent) event).getArea() == client.getArea()){
 					logs.append(((AreaTemperatureOrderEvent) event).toString() + "\n");
 					Thread.sleep(1000);
-					AirConditioningMode modo = ((AreaTemperatureOrderEvent) event).getMode();
-					boolean ligar = (modo != AirConditioningMode.Desligado);
-					ac.setAtivo(ligar);
-					if(ligar){
-						ac.setTemperatura(19);
+					try {
+						AirConditioningMode modo = ((AreaTemperatureOrderEvent) event).getMode();
+						boolean ligar = (modo != AirConditioningMode.Desligado);
+						ac.setAtivo(ligar);
+						if(ligar){
+							ac.setTemperatura(19);
+						}
+						ac.setModo(modo);
+						client.registarAcao(ligar ? "AC Ligado (" + modo + ")" : "AC desligado");
+						ReceptionConfirmationEvent ack = new ReceptionConfirmationEvent(area, event, "OK");
+						ack.setDeviceID(client.getDeviceID());
+						client.sendEvent(ack);
+					} catch (Exception e){
+						ReceptionConfirmationEvent nack = new ReceptionConfirmationEvent(area, event, "NOK");
+						nack.setDeviceID(client.getDeviceID());
+						client.sendEvent(nack);
 					}
-					ac.setModo(modo);
-					client.registarAcao(ligar ? "AC Ligado (" + modo + ")" : "AC desligado");
+					
 					
 				}
 			}

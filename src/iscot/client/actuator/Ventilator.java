@@ -1,25 +1,21 @@
 package iscot.client.actuator;
 
 import java.awt.BorderLayout;
-import java.awt.GridLayout;
 import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
-import java.net.Socket;
 import java.net.UnknownHostException;
 
-import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
 import iscot.client.Client;
-import iscot.client.gui.LightIcon;
 import iscot.client.gui.VentilatorIcon;
 import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.event.AreaVentilationOrderEvent;
+import iscot.event.Event;
+import iscot.event.ReceptionConfirmationEvent;
 
 public class Ventilator extends Client{
 
@@ -79,12 +75,21 @@ public class Ventilator extends Client{
 
 			while(true){
 				Object event = client.receiveEvent();
-				if(event instanceof AreaVentilationOrderEvent){
-					AreaVentilationOrderEvent vevent = (AreaVentilationOrderEvent) event;
-					if(vevent.getArea().equals(client.getArea())){
-						ventilator.setAtivo(vevent.isActivate());
-						logs.append(vevent.toString() + "\n");
+				try{	
+					if(event instanceof AreaVentilationOrderEvent){
+						AreaVentilationOrderEvent vevent = (AreaVentilationOrderEvent) event;
+						if(vevent.getArea().equals(client.getArea())){
+							ventilator.setAtivo(vevent.isActivate());
+							logs.append(vevent.toString() + "\n");
+							ReceptionConfirmationEvent ack = new ReceptionConfirmationEvent(area, (Event) event, "OK");
+							ack.setDeviceID(client.getDeviceID());
+							client.sendEvent(ack);
+						}
 					}
+				} catch (Exception e){
+					ReceptionConfirmationEvent nack = new ReceptionConfirmationEvent(area, (Event) event, "NOK");
+					nack.setDeviceID(client.getDeviceID());
+					client.sendEvent(nack);
 				}
 			}
 			

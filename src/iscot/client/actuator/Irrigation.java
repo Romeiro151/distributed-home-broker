@@ -1,14 +1,9 @@
 package iscot.client.actuator;
 
 import java.awt.BorderLayout;
-import java.awt.GridLayout;
 import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
-import java.net.Socket;
 import java.net.UnknownHostException;
 
-import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -20,6 +15,7 @@ import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.event.AreaIrrigationOrderEvent;
 import iscot.event.Event;
+import iscot.event.ReceptionConfirmationEvent;
 
 public class Irrigation extends Client{
 
@@ -81,11 +77,20 @@ public class Irrigation extends Client{
 			// Fase 7
 			while(true){
 				Object event = client.receiveEvent();
-				if(event instanceof AreaIrrigationOrderEvent && ((AreaIrrigationOrderEvent) event).getType() == Type.DECIDER && ((AreaIrrigationOrderEvent) event).getArea() == client.getArea()){
-					Thread.sleep(2000);
-					irrig.setAtiva(((AreaIrrigationOrderEvent) event).isActivate());
-					irrig.setZona(1);
-					logs.append(((AreaIrrigationOrderEvent) event).toString() + "\n");
+				try{
+					if(event instanceof AreaIrrigationOrderEvent && ((AreaIrrigationOrderEvent) event).getType() == Type.DECIDER && ((AreaIrrigationOrderEvent) event).getArea() == client.getArea()){
+						Thread.sleep(2000);
+						irrig.setAtiva(((AreaIrrigationOrderEvent) event).isActivate());
+						irrig.setZona(1);
+						logs.append(((AreaIrrigationOrderEvent) event).toString() + "\n");
+						ReceptionConfirmationEvent ack = new ReceptionConfirmationEvent(area, (Event) event, "OK");
+						ack.setDeviceID(client.getDeviceID());
+						client.sendEvent(ack);
+					}
+				} catch (Exception e){
+					ReceptionConfirmationEvent nack = new ReceptionConfirmationEvent(area, (Event) event, "NOK");
+					nack.setDeviceID(client.getDeviceID());
+					client.sendEvent(nack);
 				}
 			}
 			

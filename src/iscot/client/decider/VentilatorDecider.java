@@ -6,8 +6,6 @@ import iscot.client.Client;
 import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.event.HumiditySensorEvent;
-import iscot.event.LightSensorEvent;
-import iscot.event.AreaLightingOrderEvent;
 import iscot.event.AreaVentilationOrderEvent;
 
 public class VentilatorDecider extends Client{
