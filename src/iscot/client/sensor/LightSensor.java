@@ -44,7 +44,7 @@ public class LightSensor extends Client{
 			client.registerWithServer();
 
 			JFrame janela = new JFrame("Luminosidade em "+area);
-			janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
 			
 			// Criar os componentes gráficos

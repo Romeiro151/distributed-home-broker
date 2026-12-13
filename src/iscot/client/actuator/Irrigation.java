@@ -11,6 +11,8 @@ import java.net.UnknownHostException;
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 
 import iscot.client.Client;
 import iscot.client.gui.IrrigationIcon;
@@ -51,7 +53,7 @@ public class Irrigation extends Client{
 			client.registerWithServer();
 			
 			JFrame janela = new JFrame("Irrigação em "+area);
-			janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
 		
 			
@@ -65,6 +67,11 @@ public class Irrigation extends Client{
 			janela.setMinimumSize(janela.getSize());
 			janela.pack();
 			janela.setVisible(true);
+
+			//Janela de logs
+			JTextArea logs = new JTextArea(5, 30);
+			logs.setEditable(false);
+			painel.add(new JScrollPane(logs), BorderLayout.SOUTH);
 			
 			Thread.sleep(5000);
 			irrig.setAtivo(true);
@@ -78,7 +85,7 @@ public class Irrigation extends Client{
 					Thread.sleep(2000);
 					irrig.setAtiva(((AreaIrrigationOrderEvent) event).isActivate());
 					irrig.setZona(1);
-					
+					logs.append(((AreaIrrigationOrderEvent) event).toString() + "\n");
 				}
 			}
 			

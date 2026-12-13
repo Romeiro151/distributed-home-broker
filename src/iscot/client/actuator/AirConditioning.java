@@ -6,6 +6,8 @@ import java.net.UnknownHostException;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 
 import iscot.client.Client;
 
@@ -61,6 +63,11 @@ public class AirConditioning extends Client{
 			janela.setMinimumSize(janela.getSize());
 			janela.pack();
 			janela.setVisible(true);
+
+			//Janela de logs
+			JTextArea logs = new JTextArea(5, 30);
+			logs.setEditable(false);
+			painel.add(new JScrollPane(logs), BorderLayout.SOUTH);
 			
 			Thread.sleep(5000);
 			ac.setAtivo(true);
@@ -72,10 +79,11 @@ public class AirConditioning extends Client{
 			while(true){
 				Event event = (Event) client.receiveEvent();
 				if(event instanceof AreaTemperatureOrderEvent && ((AreaTemperatureOrderEvent) event).getType() == Type.DECIDER && ((AreaTemperatureOrderEvent) event).getArea() == client.getArea()){
+					logs.append(((AreaTemperatureOrderEvent) event).toString() + "\n");
 					Thread.sleep(1000);
 					AirConditioningMode modo = ((AreaTemperatureOrderEvent) event).getMode();
 					boolean ligar = (modo != AirConditioningMode.Desligado);
-					ac.setAtivo(true);
+					ac.setAtivo(ligar);
 					if(ligar){
 						ac.setTemperatura(19);
 					}
