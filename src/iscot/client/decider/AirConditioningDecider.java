@@ -5,6 +5,7 @@ import java.io.IOException;
 import iscot.client.Client;
 import iscot.enums.AirConditioningMode;
 import iscot.enums.Areas;
+import iscot.enums.Category;
 import iscot.enums.Type;
 import iscot.event.AreaTemperatureOrderEvent;
 import iscot.event.TemperatureSensorEvent;
@@ -26,7 +27,7 @@ public class AirConditioningDecider extends Client{
 			AirConditioningDecider client = new AirConditioningDecider(args[0], Integer.parseInt(args[1]), area);
 
             // register with the server
-            client.registerWithServer();
+            client.registerWithServer(Category.TEMPERATURE);
 
             /*
             // Receção da leitura do  sensor

@@ -1,6 +1,7 @@
 package iscot.client;
 
 import iscot.enums.Areas;
+import iscot.enums.Category;
 import iscot.enums.Type;
 import iscot.event.Event;
 import iscot.event.RegistrationEvent;
@@ -47,8 +48,8 @@ public class Client {
         return area;
     }
 
-    public synchronized void registerWithServer() throws IOException, ClassNotFoundException {
-        sendEvent(new RegistrationEvent(this.area, this.type));
+    public synchronized void registerWithServer(Category... subscricoes) throws IOException, ClassNotFoundException {
+        sendEvent(new RegistrationEvent(this.area, this.type, subscricoes));
         RegistrationEvent resposta = (RegistrationEvent) receiveEvent();
         if(resposta != null){
             this.deviceID = resposta.getAssignedDeviceID();

@@ -12,6 +12,7 @@ import javax.swing.JTextArea;
 import iscot.client.Client;
 import iscot.client.gui.VentilatorIcon;
 import iscot.enums.Areas;
+import iscot.enums.Category;
 import iscot.enums.Type;
 import iscot.event.AreaVentilationOrderEvent;
 import iscot.event.Event;
@@ -45,7 +46,7 @@ public class Ventilator extends Client{
 			Ventilator client = new Ventilator(args[0], Integer.parseInt(args[1]), area);
 			
 			// TODO register with the server
-			client.registerWithServer();
+			client.registerWithServer(Category.HUMIDITY);
 
 			JFrame janela = new JFrame("Ventilador em "+area);
 			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

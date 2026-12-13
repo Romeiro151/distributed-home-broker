@@ -4,6 +4,7 @@ import java.io.IOException;
 
 import iscot.client.Client;
 import iscot.enums.Areas;
+import iscot.enums.Category;
 import iscot.enums.Type;
 import iscot.event.AreaIrrigationOrderEvent;
 import iscot.event.GroundMoistureSensorEvent;
@@ -25,7 +26,7 @@ public class IrrigationDecider extends Client{
 			IrrigationDecider client = new IrrigationDecider(args[0], Integer.parseInt(args[1]), area);
 
             // register with the server
-            client.registerWithServer();
+            client.registerWithServer(Category.IRRIGATION);
 
             while(true){
                 Object event = client.receiveEvent();

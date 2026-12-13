@@ -1,18 +1,19 @@
 package iscot.server;
 
 import iscot.enums.Areas;
+import iscot.enums.Category;
 import iscot.event.Event;
 import iscot.event.HighOrderLevelEvent;
 import iscot.event.ReceptionConfirmationEvent;
 import iscot.event.RegistrationEvent;
 import iscot.event.SensorEvent;
 import iscot.enums.Type;
-
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
+import java.util.Set;
 
 public class ClientHandler extends Thread {
     private final Socket socket;
@@ -24,7 +25,7 @@ public class ClientHandler extends Thread {
     private String deviceId;
     private Type clientType;
     private Areas area;
-
+    private Set<Category> subscricoes;
 
     // Inicializador precisa de uma socket e um server
     public ClientHandler(Socket socket, IscoTServer server) {
@@ -78,6 +79,7 @@ public class ClientHandler extends Thread {
 
         this.clientType = eventoCliente.getType();
         this.area = eventoCliente.getArea();
+        this.subscricoes = eventoCliente.getSubscricoes();
         this.deviceId = server.generateDeviceID(clientType.name());
 
         eventoCliente.setAssignedDeviceID(this.deviceId);
@@ -186,4 +188,10 @@ public class ClientHandler extends Thread {
     public String getDeviceId() { return deviceId; }
     public Type getClientType() { return clientType; }
     public Areas getArea() { return area; }
+    public Set<Category> getSubscricoes (){
+        return subscricoes;
+    }
+    public boolean subscribes(Event evento){
+        return subscricoes.isEmpty() || subscricoes.contains(evento.getCategory());
+    }
 }

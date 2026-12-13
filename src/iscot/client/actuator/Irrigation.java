@@ -12,6 +12,7 @@ import javax.swing.JTextArea;
 import iscot.client.Client;
 import iscot.client.gui.IrrigationIcon;
 import iscot.enums.Areas;
+import iscot.enums.Category;
 import iscot.enums.Type;
 import iscot.event.AreaIrrigationOrderEvent;
 import iscot.event.Event;
@@ -46,7 +47,7 @@ public class Irrigation extends Client{
 			Irrigation client = new Irrigation(args[0], Integer.parseInt(args[1]), area);
 			
 			// TODO register with the server
-			client.registerWithServer();
+			client.registerWithServer(Category.IRRIGATION);
 			
 			JFrame janela = new JFrame("Irrigação em "+area);
 			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

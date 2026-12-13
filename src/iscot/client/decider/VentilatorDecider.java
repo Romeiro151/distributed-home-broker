@@ -4,6 +4,7 @@ import java.io.IOException;
 
 import iscot.client.Client;
 import iscot.enums.Areas;
+import iscot.enums.Category;
 import iscot.enums.Type;
 import iscot.event.HumiditySensorEvent;
 import iscot.event.AreaVentilationOrderEvent;
@@ -25,7 +26,7 @@ public class VentilatorDecider extends Client{
 			VentilatorDecider client = new VentilatorDecider(args[0], Integer.parseInt(args[1]), area);
 
             // register with the server
-            client.registerWithServer();
+            client.registerWithServer(Category.HUMIDITY);
 
             while(true){
                 Object event = client.receiveEvent();
