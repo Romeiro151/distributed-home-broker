@@ -134,12 +134,26 @@ public class IscoTServer {
                 break;
             }
         }
+        if(cliente == null){
+            System.err.println("[IscoT Server] - Evento rejeitado: dispositivo " + event.getDeviceID() + " não está registado.");
+            return;
+        }
 
         if((cliente.getClientType() == Type.SENSOR && event instanceof SensorEvent) || (cliente.getClientType() == Type.DECIDER && event instanceof HighOrderLevelEvent)){
             getEventTopic(event).publish(event);
         }else{
             System.err.println("[IscoT Server] - Evento rejeitado, pois o cliente: " + cliente.getDeviceId() + " (" + cliente.getClientType() + ") não pode lançar um evento " + event.getClass().getSimpleName());
+            return;
         }
+
+        //Adicionar event no respetivo topico
+        if(cliente.getClientType() == Type.SENSOR){
+            topicoSensor.addEvent(event);
+        }
+        else if(cliente.getClientType() == Type.DECIDER){
+            topicoOrdens.addEvent(event);
+        }
+
     }
 
     // Consome evento do servidor (Fase 7)
@@ -163,31 +177,6 @@ public class IscoTServer {
         topicoSensor.removeClient(client);
     }
 
-    // Fase 6
-    /*
-    public List<ClientHandler> eventHandler(Event event, Type clientType){
-        //Estou a adicionar o evento a lista de eventos diretamente, mas posteriormente a inserçao e tratamento de eventos vai ser gerida segundo os principios da concorrencia. Apenas para a Fase 6.
-        eventos.add(event);
-        List<ClientHandler> clients = new ArrayList<>();
-        if(clientType == Type.SENSOR){
-            for(ClientHandler c : clientesConectados){
-                if(c.getClientType() == Type.DECIDER){
-                    clients.add(c);
-                }
-            }
-        }
-        else if(clientType == Type.DECIDER){
-            for(ClientHandler c : clientesConectados){
-                if(c.getClientType() == Type.ACTUATOR){
-                    clients.add(c);
-                }
-            }
-        }
-
-        return clients;
-        
-    }
-    */
 
     public static void main(String[] args){
         int port = (args.length > 0) ? Integer.parseInt(args[0]) : PORTO;
