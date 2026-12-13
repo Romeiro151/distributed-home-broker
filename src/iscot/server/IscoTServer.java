@@ -21,10 +21,10 @@ public class IscoTServer {
     private final int porto;
     private int numeroProxID = 1;
     private List<ClientHandler> clientesConectados = new ArrayList<>();
-    private List<ClientHandler> clientesEventoAtual = new ArrayList<>();
-    private List<ClientHandler> clientesAAguardarConfirmacao = new ArrayList<>();
-    private List<Event> eventos = new ArrayList<>();
-    private ModifiedCountDownLatch mcdl;
+
+    // Um tópico por tipo de evento: cada um tem a sua fila bloqueante, o seu latch e a sua thread
+    private final Topic topicoSensor = new Topic("SENSOR", Type.DECIDER, 20);
+    private final Topic topicoOrdens = new Topic("HIGHLEVEL", Type.ACTUATOR, 20);
 
     public IscoTServer(int porto){
         this.porto = porto;
@@ -32,15 +32,8 @@ public class IscoTServer {
 
     public void startServing() throws IOException {
 
-        // Cria-se uma Thread dedicada a tratamento do evento recebido.
-        Thread trataEvento = new Thread(() -> {
-            try{
-                processEvents();
-            } catch (InterruptedException e){
-                Thread.currentThread().interrupt();
-            }
-        });
-        trataEvento.start();
+        iniciarThreadTopic(topicoSensor);
+        iniciarThreadTopic(topicoOrdens);
 
         // Inicialização do Server.
         ServerSocket socket = new ServerSocket(porto);
@@ -59,58 +52,48 @@ public class IscoTServer {
         }
     }
 
-    // Função usada pela Thread.
-    public void processEvents() throws InterruptedException{
+    private void iniciarThreadTopic(Topic t) {
+        Thread thread = new Thread(() -> {
+            try{
+                processTopic(t);
+            } catch (InterruptedException e){
+                Thread.currentThread().interrupt();
+            }
+        }, "Topico-" + t.getNome());
+        thread.start();
+    }
 
+    private void processTopic(Topic t) throws InterruptedException {
         while(!Thread.currentThread().isInterrupted()) {
-            Event evento;
-            ModifiedCountDownLatch mLatch;
+            Event evento = t.proximoEvento();                        // bloqueia se a fila estiver vazia
 
-            synchronized (this){
-                while(eventos.isEmpty()){
-                    wait();
-                }
+             List<ClientHandler> destinatarios = new ArrayList<>();
 
-                evento = eventos.get(0);
-                clientesEventoAtual.clear();
-
-                if(evento instanceof SensorEvent){
-                    for(ClientHandler c : clientesConectados) {
-                        if(c.getClientType() == Type.DECIDER && Objects.equals(c.getArea(), evento.getArea())){
-                            clientesEventoAtual.add(c);
-                        }
+            if(evento instanceof SensorEvent){
+                for(ClientHandler c : clientesConectados) {
+                    if(c.getClientType() == Type.DECIDER && Objects.equals(c.getArea(), evento.getArea())){
+                        destinatarios.add(c);
                     }
-                }else if(evento instanceof HighOrderLevelEvent){
-                    for (ClientHandler c : clientesConectados){
-                        if(c.getClientType() == Type.ACTUATOR && Objects.equals(c.getArea(),evento.getArea())){
-                            clientesEventoAtual.add(c);
-                        }
+                }
+            }else if(evento instanceof HighOrderLevelEvent){
+                for (ClientHandler c : clientesConectados){
+                    if(c.getClientType() == Type.ACTUATOR && Objects.equals(c.getArea(),evento.getArea())){
+                        destinatarios.add(c);
                     }
                 }
 
-                clientesAAguardarConfirmacao = new ArrayList<>(clientesEventoAtual);
-
-                if(clientesEventoAtual.isEmpty()){
-                    eventos.remove(0);
-                    continue;
-                }
-
-                mLatch = new ModifiedCountDownLatch(clientesEventoAtual.size());
-                this.mcdl = mLatch;
-                notifyAll();
+            if(destinatarios.isEmpty()){
+                System.out.println("[Tópico " + t.getNome() + "] Sem clientes subscritos, evento descartado: " + evento);
+                continue;
             }
 
-            mLatch.await(TEMPO_ESPERA_COUNTDOWN);
-
-            synchronized (this){
-                clientesEventoAtual.clear();
-                this.mcdl = null;
-                if(!eventos.isEmpty()){
-                    eventos.remove(0);
-                }
-            }
+            ModifiedCountDownLatch latch = new ModifiedCountDownLatch(destinatarios.size());
+            t.iniciar(evento, destinatarios, latch);
+            latch.await(TEMPO_ESPERA_COUNTDOWN);
+            t.terminar();
         }
     }
+
 
     // Gera o ID para o cliente conectado e incrementa
     public synchronized String generateDeviceID(String prefix){
@@ -119,21 +102,22 @@ public class IscoTServer {
 
     public boolean receptionHandler(ReceptionConfirmationEvent event, ClientHandler client){
         if(event.getEvent() == null && event.getStatus().equals("TO")){
-            System.out.println("Timeout - [" + client.getDeviceId() + " | " + event.getArea() + "] não executou em nenhum momento a ordem: " + event);
-            
-            if(clientesAAguardarConfirmacao.remove(client) && mcdl != null){
-                mcdl.countdown();
+            boolean atual = topicoOrdens.confirm(client, event.getEvent());
+            if(!atual){
+                System.out.println("[IscoT Server] - Confirmação ignorada de [" + client.getDeviceId() + "]: o evento já não está à cabeça do tópico " + topicoOrdens.getNome());
+            }else if(event.getStatus().equals("OK")){
+                System.out.println("Ordem confirmada pelo: [" + client.getDeviceId() + " | " + event.getArea() + "] " + event);
+            }else{
+                System.out.println("Timeout - [" + client.getDeviceId() + " | " + event.getArea() + "] não executou em nenhum momento a ordem: " + event.getEvent());
             }
             return true;
         }
-        else if(event.getStatus().equals("OK")){
-            System.out.println("Ordem confirmada pelo: [" + client.getDeviceId() + " | " + event.getArea() + "] " + event);
-            if(clientesAAguardarConfirmacao.remove(client) && mcdl != null){
-                mcdl.countdown();
-            }
-            return true;
-        } 
         else if(event.getStatus().equals("NOK")){
+            if(!topicoOrdens.isEventoAtual(event.getEvent())){
+                // O evento já saiu da fila: não vale a pena retransmitir
+                System.out.println("[IscoT Server] - NOK ignorado de [" + client.getDeviceId() + "]: o evento já não está à cabeça do tópico " + topicoOrdens.getNome());
+                return true;
+            }
             System.out.println("Ordem não executada pelo: [" + client.getDeviceId() + " | " + event.getArea() + "] Retransmissão: " + event);
         }
         return false;
@@ -148,32 +132,35 @@ public class IscoTServer {
                 break;
             }
         }
-
-        if((cliente.getClientType() == Type.SENSOR && event instanceof SensorEvent) || (cliente.getClientType() == Type.DECIDER && event instanceof HighOrderLevelEvent)){
-            eventos.add(event);
-            notifyAll();
-        }else{
-            System.err.println("[IscoT Server] - Evento rejeitado, pois o cliente: " + cliente.getDeviceId() + " (" + cliente.getClientType() + ") não pode lançar um evento " + event.getClass().getSimpleName());
+        if(cliente == null){
+            System.err.println("[IscoT Server] - Evento rejeitado: dispositivo " + event.getDeviceID() + " não está registado.");
+            return;
         }
+
+        if(!((cliente.getClientType() == Type.SENSOR && event instanceof SensorEvent) || (cliente.getClientType() == Type.DECIDER && event instanceof HighOrderLevelEvent))){
+            System.err.println("[IscoT Server] - Evento rejeitado, pois o cliente: " + cliente.getDeviceId() + " (" + cliente.getClientType() + ") não pode lançar um evento " + event.getClass().getSimpleName());
+            return;
+        }
+
+        //Adicionar event no respetivo topico
+        if(cliente.getClientType() == Type.SENSOR){
+            topicoSensor.addEvent(event);
+        }
+        else if(cliente.getClientType() == Type.DECIDER){
+            topicoOrdens.addEvent(event);
+        }
+
     }
 
     // Consome evento do servidor (Fase 7)
-    public synchronized Event consume(ClientHandler client) throws InterruptedException {
-        while (eventos.isEmpty() || !clientesEventoAtual.contains(client)){
-            wait();
+    public Event consume(ClientHandler client) throws InterruptedException {
+        if(client.getClientType() == Type.DECIDER){
+            return topicoSensor.consume(client);
         }
-
-        Event evento = eventos.get(0);
-        clientesEventoAtual.remove(client);
-        
-        // Não fazer countdown num atuador se o servidor ainda não recebeu ReceptionConfirmationEvent
-        if(client.getClientType() != Type.ACTUATOR){
-            if(mcdl != null){
-                mcdl.countdown();
-            }
+        else if(client.getClientType() == Type.ACTUATOR){
+            topicoOrdens.consume(client);
         }
-        
-        return evento;
+        throw new IllegalStateException("O cliente " + client.getDeviceId() + " não consome eventos.");
     }
 
     // Registra cliente
@@ -185,37 +172,13 @@ public class IscoTServer {
 
     // Remove cliente
     public synchronized void removeClient(ClientHandler client){
-        clientesConectados.remove(client);
-        if(clientesEventoAtual.remove(client) && mcdl != null){
-            mcdl.countdown();
+        synchronized (this) {
+            clientesConectados.remove(client);
         }
+        topicoSensor.removeClient(client);
+        topicoOrdens.removeClient(client);
     }
 
-    // Fase 6
-    /*
-    public List<ClientHandler> eventHandler(Event event, Type clientType){
-        //Estou a adicionar o evento a lista de eventos diretamente, mas posteriormente a inserçao e tratamento de eventos vai ser gerida segundo os principios da concorrencia. Apenas para a Fase 6.
-        eventos.add(event);
-        List<ClientHandler> clients = new ArrayList<>();
-        if(clientType == Type.SENSOR){
-            for(ClientHandler c : clientesConectados){
-                if(c.getClientType() == Type.DECIDER){
-                    clients.add(c);
-                }
-            }
-        }
-        else if(clientType == Type.DECIDER){
-            for(ClientHandler c : clientesConectados){
-                if(c.getClientType() == Type.ACTUATOR){
-                    clients.add(c);
-                }
-            }
-        }
-
-        return clients;
-        
-    }
-    */
 
     public static void main(String[] args){
         int port = (args.length > 0) ? Integer.parseInt(args[0]) : PORTO;
