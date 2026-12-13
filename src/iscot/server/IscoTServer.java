@@ -15,8 +15,8 @@ import iscot.event.ReceptionConfirmationEvent;
 
 public class IscoTServer {
     public static final int PORTO = 8080;
-    public static final int TEMPO_ESPERA_COUNTDOWN = 3000;     // tem de ser maior que os 2 s da rega
-    public static final int CAPACIDADE = 20;
+    public static final int TEMPO_ESPERA_COUNTDOWN = 3000;
+
     private final int porto;
     private int numeroProxID = 1;
     private List<ClientHandler> clientesConectados = new ArrayList<>();
@@ -65,15 +65,23 @@ public class IscoTServer {
         while(!Thread.currentThread().isInterrupted()) {
             Event evento = topico.next();
 
-            List<ClientHandler> clientesEventoAtual = getClientesEventoAtual(evento, topico.getTipoConsumidor());
-            if(clientesEventoAtual.isEmpty()) continue;
+            List<ClientHandler> destinatarios = new ArrayList<>();
 
-            ModifiedCountDownLatch mLatch = new ModifiedCountDownLatch(clientesEventoAtual.size());
-            topico.start(evento,clientesEventoAtual,mLatch);
-            mLatch.await(TEMPO_ESPERA_COUNTDOWN);
-            topico.finish();
-        }
-    }
+            synchronized(this){
+                if(evento instanceof SensorEvent){
+                    for(ClientHandler c : clientesConectados) {
+                        if(c.getClientType() == Type.DECIDER && Objects.equals(c.getArea(), evento.getArea())){
+                            destinatarios.add(c);
+                        }
+                    }
+                }else if(evento instanceof HighOrderLevelEvent){
+                    for (ClientHandler c : clientesConectados){
+                        if(c.getClientType() == Type.ACTUATOR && Objects.equals(c.getArea(),evento.getArea())){
+                            destinatarios.add(c);
+                        }
+                    }
+                }
+            }
 
     private synchronized List<ClientHandler> getClientesEventoAtual(Event evento, Type consumidor){
         List<ClientHandler> clientesEventoAtual = new ArrayList<>();
@@ -101,15 +109,12 @@ public class IscoTServer {
         return prefix + "-" + (numeroProxID++);
     }
 
-    public boolean receptionHandler(ReceptionConfirmationEvent event, ClientHandler client) {
-        String status = event.getStatus();
-
-        if ("TO".equals(status) || "OK".equals(status)) {
-            if (!topicoOrdens.confirm(client, event.getEvent())) {
-                System.out.println("[IscoT Server] - Confirmação ignorada de [" + client.getDeviceId() + "]: o evento já não está à cabeça do tópico.");
-            } else if ("TO".equals(status)) {
-                System.out.println("Timeout - [" + client.getDeviceId() + " | " + event.getArea() + "] não executou em nenhum momento a ordem: " + event);
-            } else {
+    public boolean receptionHandler(ReceptionConfirmationEvent event, ClientHandler client){
+        if(event.getStatus().equals("OK") || event.getStatus().equals("TO")){ // TO -> Timeout
+            boolean atual = topicoOrdens.confirm(client, event.getEvent());
+            if(!atual){
+                System.out.println("[IscoT Server] - Confirmação ignorada de [" + client.getDeviceId() + "]: o evento já não está à cabeça do tópico " + topicoOrdens.getNome());
+            }else if(event.getStatus().equals("OK")){
                 System.out.println("Ordem confirmada pelo: [" + client.getDeviceId() + " | " + event.getArea() + "] " + event);
             }
             return true;
@@ -151,7 +156,13 @@ public class IscoTServer {
 
     // Consome evento do servidor (Fase 7)
     public Event consume(ClientHandler client) throws InterruptedException {
-        return getConsumerTopic(client).consume(client);
+        if(client.getClientType() == Type.DECIDER){
+            return topicoSensor.consume(client);
+        }
+        else if(client.getClientType() == Type.ACTUATOR){
+            return topicoOrdens.consume(client);
+        }
+        throw new IllegalStateException("O cliente " + client.getDeviceId() + " não consome eventos.");
     }
 
     // Registra cliente
@@ -162,10 +173,9 @@ public class IscoTServer {
     }
 
     // Remove cliente
-    public void removeClient(ClientHandler client){
-        synchronized (this){
-            clientesConectados.remove(client);
-        }
+    public synchronized void removeClient(ClientHandler client){
+        clientesConectados.remove(client);
+        topicoSensor.removeClient(client);
         topicoOrdens.removeClient(client);
         topicoSensor.removeClient(client);
     }
