@@ -1,6 +1,7 @@
 package iscot.event;
 
 import iscot.enums.Areas;
+import iscot.enums.Category;
 
 // Classe que representa a leitura dos eventos e emitirão ordens de alto nível.
 public class AreaVentilationOrderEvent extends HighOrderLevelEvent {
@@ -21,5 +22,10 @@ public class AreaVentilationOrderEvent extends HighOrderLevelEvent {
     @Override
     public String toString(){
         return "Ventilation - [" + super.toString() + "] - Action: " + (activate ? "TURN ON" : "TURN OFF");
+    }
+
+    @Override
+    public Category getCategory() {
+        return Category.HUMIDITY;
     }
 }

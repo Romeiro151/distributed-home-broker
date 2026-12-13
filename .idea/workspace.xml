@@ -5,8 +5,22 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="d9e1cb55-fb73-4a13-b9f7-25a1586f4748" name="Changes" comment="Correção de todos os eventos e clarificação com comentários.">
+      <change afterPath="$PROJECT_DIR$/src/iscot/BlockingQueue.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/iscot/enums/Category.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/iscot/server/Topic.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/iscot/ModifiedCountDownLatch.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/ModifiedCountDownLatch.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/iscot/client/Client.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/client/Client.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/iscot/client/decider/AirConditioningDecider.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/client/decider/AirConditioningDecider.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/iscot/event/AreaIrrigationOrderEvent.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/event/AreaIrrigationOrderEvent.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/iscot/event/AreaLightingOrderEvent.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/event/AreaLightingOrderEvent.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/iscot/event/AreaTemperatureOrderEvent.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/event/AreaTemperatureOrderEvent.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/iscot/event/AreaVentilationOrderEvent.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/event/AreaVentilationOrderEvent.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/iscot/event/Event.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/event/Event.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/iscot/event/GroundMoistureSensorEvent.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/event/GroundMoistureSensorEvent.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/iscot/event/HumiditySensorEvent.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/event/HumiditySensorEvent.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/iscot/event/LightSensorEvent.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/event/LightSensorEvent.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/iscot/event/RegistrationEvent.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/event/RegistrationEvent.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/iscot/event/TemperatureSensorEvent.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/event/TemperatureSensorEvent.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/iscot/server/ClientHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/server/ClientHandler.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/iscot/server/IscoTServer.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/iscot/server/IscoTServer.java" afterDir="false" />
     </list>
@@ -19,13 +33,27 @@
     <option name="RECENT_TEMPLATES">
       <list>
         <option value="Class" />
+        <option value="Enum" />
       </list>
     </option>
   </component>
   <component name="Git.Settings">
+    <favorite-branches>
+      <branch-storage>
+        <map>
+          <entry type="LOCAL">
+            <value>
+              <list>
+                <branch-info repo="$PROJECT_DIR$" source="ze" />
+              </list>
+            </value>
+          </entry>
+        </map>
+      </branch-storage>
+    </favorite-branches>
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="main" />
+        <entry key="$PROJECT_DIR$" value="ze" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -64,28 +92,28 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Application.AC.executor&quot;: &quot;Run&quot;,
-    &quot;Application.IscoTServer.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;ze&quot;,
-    &quot;git.auto.fetch.suggestion.counter&quot;: &quot;1&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/Utilizador/Desktop/PCD_Projeto&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Application.AC.executor": "Run",
+    "Application.IscoTServer.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "correcoes",
+    "git.auto.fetch.suggestion.counter": "1",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "C:/Users/Utilizador/Desktop/PCD_Projeto",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.jshint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.jshint": "",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm"
   }
-}</component>
+}]]></component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>

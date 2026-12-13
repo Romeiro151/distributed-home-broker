@@ -4,6 +4,7 @@ import java.io.IOException;
 
 import iscot.client.Client;
 import iscot.enums.Areas;
+import iscot.enums.Category;
 import iscot.enums.Type;
 import iscot.event.AreaLightingOrderEvent;
 import iscot.event.LightSensorEvent;
@@ -25,7 +26,7 @@ public class LightDecider extends Client{
 			LightDecider client = new LightDecider(args[0], Integer.parseInt(args[1]), area);
 
             // register with the server
-            client.registerWithServer();
+            client.registerWithServer(Category.LIGHTING);
 
             while(true){
                 Object event = client.receiveEvent();
