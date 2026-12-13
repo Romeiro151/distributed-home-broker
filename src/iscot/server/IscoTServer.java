@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import iscot.ModifiedCountDownLatch;
-import iscot.client.Client;
 import iscot.enums.Type;
 import iscot.event.Event;
 import iscot.event.SensorEvent;
@@ -16,7 +15,7 @@ import iscot.event.ReceptionConfirmationEvent;
 
 public class IscoTServer {
     public static final int PORTO = 8080;
-    public static final int TEMPO_ESPERA_COUNTDOWN = 1000;
+    public static final int TEMPO_ESPERA_COUNTDOWN = 3000;     // tem de ser maior que os 2 s da rega
     public static final int CAPACIDADE = 20;
     private final int porto;
     private int numeroProxID = 1;
@@ -126,12 +125,16 @@ public class IscoTServer {
     }
 
     // Adiciona evento no servidor a ser tratado (Fase 7)
-    public synchronized void addEvent(Event event) throws InterruptedException{
+    // Não é synchronized: o publish pode bloquear (fila cheia) e não pode ficar com o lock do servidor,
+    // senão a thread do tópico não consegue escolher os destinatários e esvaziar a fila (deadlock).
+    public void addEvent(Event event) throws InterruptedException{
         ClientHandler cliente = null;
-        for(ClientHandler c : clientesConectados){
-            if(Objects.equals(c.getDeviceId(), event.getDeviceID())){
-                cliente = c;
-                break;
+        synchronized (this){
+            for(ClientHandler c : clientesConectados){
+                if(Objects.equals(c.getDeviceId(), event.getDeviceID())){
+                    cliente = c;
+                    break;
+                }
             }
         }
         if(cliente == null){
@@ -143,17 +146,7 @@ public class IscoTServer {
             getEventTopic(event).publish(event);
         }else{
             System.err.println("[IscoT Server] - Evento rejeitado, pois o cliente: " + cliente.getDeviceId() + " (" + cliente.getClientType() + ") não pode lançar um evento " + event.getClass().getSimpleName());
-            return;
         }
-
-        //Adicionar event no respetivo topico
-        if(cliente.getClientType() == Type.SENSOR){
-            topicoSensor.addEvent(event);
-        }
-        else if(cliente.getClientType() == Type.DECIDER){
-            topicoOrdens.addEvent(event);
-        }
-
     }
 
     // Consome evento do servidor (Fase 7)

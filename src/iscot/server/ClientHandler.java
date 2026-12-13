@@ -164,7 +164,7 @@ public class ClientHandler extends Thread {
                         count++;
                     }
                     if(!success && count != 0){
-                        server.receptionHandler(new ReceptionConfirmationEvent(getArea(), null, "TO"), this);
+                        server.receptionHandler(new ReceptionConfirmationEvent(getArea(), ((ReceptionConfirmationEvent) objeto).getEvent(), "TO"), this);
                     }
                 }
             }
