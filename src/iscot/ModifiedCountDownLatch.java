@@ -2,12 +2,10 @@ package iscot;
 
 public class ModifiedCountDownLatch {
 
-    private final int MAX;
     private int count;
     
     public ModifiedCountDownLatch(int count) {
         if(count <= 0) throw new IllegalArgumentException("[ModifiedCountDownLatch]: 'count' must be greater than 0");
-        this.MAX = count;
         this.count = count;
     }
 
