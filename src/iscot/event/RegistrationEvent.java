@@ -31,6 +31,11 @@ public class RegistrationEvent extends Event {
         }
     }
 
+    // Getter das categorias subscritas
+    public Set<Category> getSubscricoes(){
+        return subscricoes;
+    }
+
     // Getter da String ID
     public String getAssignedDeviceID(){
         return assignedDeviceID;
