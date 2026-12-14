@@ -2,6 +2,7 @@ package iscot.event;
 
 import iscot.enums.Areas;
 import iscot.enums.Type;
+import iscot.enums.TipoOrdem;
 
 public abstract class HighOrderLevelEvent extends Event {
 
@@ -14,4 +15,7 @@ public abstract class HighOrderLevelEvent extends Event {
     public Type getType(){
         return Type.DECIDER;
     }
+
+    // Cada subclasse indica o tipo de ordem que representa
+    public abstract TipoOrdem getTipoOrdem();
 }

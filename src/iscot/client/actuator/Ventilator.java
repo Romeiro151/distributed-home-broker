@@ -3,6 +3,7 @@ package iscot.client.actuator;
 import java.awt.BorderLayout;
 import java.io.IOException;
 import java.net.UnknownHostException;
+import java.util.List;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -12,8 +13,8 @@ import javax.swing.JTextArea;
 import iscot.client.Client;
 import iscot.client.gui.VentilatorIcon;
 import iscot.enums.Areas;
-import iscot.enums.Category;
 import iscot.enums.Type;
+import iscot.enums.TipoOrdem;
 import iscot.event.AreaVentilationOrderEvent;
 import iscot.event.Event;
 import iscot.event.ReceptionConfirmationEvent;
@@ -32,7 +33,7 @@ public class Ventilator extends Client{
 	 */
 
 	public Ventilator(String ip, int port, Areas area) throws ClassNotFoundException, IOException{
-		super(ip, port, Type.ACTUATOR, area);
+		super(ip, port, Type.ACTUATOR, area, TipoOrdem.VENTILACAO);
 	}
 
 	public static void main(String[] args) throws NumberFormatException, UnknownHostException, IOException, InterruptedException, ClassNotFoundException {
@@ -46,7 +47,7 @@ public class Ventilator extends Client{
 			Ventilator client = new Ventilator(args[0], Integer.parseInt(args[1]), area);
 			
 			// TODO register with the server
-			client.registerWithServer(Category.HUMIDITY);
+			client.registerWithServer();
 
 			JFrame janela = new JFrame("Ventilador em "+area);
 			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -58,19 +59,16 @@ public class Ventilator extends Client{
 			painel.setLayout(new BorderLayout());
 			VentilatorIcon ventilator = new VentilatorIcon();
 			painel.add(ventilator,BorderLayout.CENTER);
-			janela.setContentPane(painel);
-			janela.setLocation(600, 400);
-			janela.setMinimumSize(janela.getSize());
-			janela.pack();
-			janela.setVisible(true);
 
 			//Janela de logs
 			JTextArea logs = new JTextArea(5, 30);
 			logs.setEditable(false);
 			painel.add(new JScrollPane(logs), BorderLayout.SOUTH);
-			
-			Thread.sleep(5000);
-			ventilator.setAtivo(true);
+
+			janela.setContentPane(painel);
+			janela.setLocation(400, 0);
+			janela.pack();
+			janela.setVisible(true);
 
 			// TODO: receive and handle messages from server
 
@@ -81,7 +79,11 @@ public class Ventilator extends Client{
 						AreaVentilationOrderEvent vevent = (AreaVentilationOrderEvent) event;
 						if(vevent.getArea().equals(client.getArea())){
 							ventilator.setAtivo(vevent.isActivate());
-							logs.append(vevent.toString() + "\n");
+							client.registarAcao(vevent.isActivate() ? "Ventilator Ligado" : "Ventilator Desligado");
+							
+							List<String> historico = client.getHistoricoAcoes();
+							logs.append(historico.get(historico.size() - 1) + "\n");
+							
 							ReceptionConfirmationEvent ack = new ReceptionConfirmationEvent(area, (Event) event, "OK");
 							ack.setDeviceID(client.getDeviceID());
 							client.sendEvent(ack);
@@ -93,22 +95,6 @@ public class Ventilator extends Client{
 					client.sendEvent(nack);
 				}
 			}
-			
-			// TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
-
-			/*
-			//Exemplo para desligar
-			Thread.sleep(3000);
-			AreaVentilationOrderEvent ordemOff = new AreaVentilationOrderEvent(area, false);
-			System.out.println("Ordem recebida - " + ordemOff);
-			ventilator.setAtivo(ordemOff.isActivate());
-
-			//Exemplo para ligar
-			Thread.sleep(3000);
-			AreaVentilationOrderEvent ordemOn = new AreaVentilationOrderEvent(area, true);
-			System.out.println("Ordem recebida - " + ordemOn);
-			ventilator.setAtivo(ordemOn.isActivate());
-			*/
 		}
 	}
 }

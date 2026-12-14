@@ -1,8 +1,8 @@
 package iscot.client;
 
 import iscot.enums.Areas;
-import iscot.enums.Category;
 import iscot.enums.Type;
+import iscot.enums.TipoOrdem;
 import iscot.event.Event;
 import iscot.event.RegistrationEvent;
 
@@ -24,6 +24,7 @@ public class Client {
     private String deviceID;
     private Type type;
     private Areas area;
+    private TipoOrdem tipoOrdem;
 
     private final LocalDateTime timestamp;
     private final List<String> historicoAcoes = new ArrayList<>();
@@ -40,6 +41,12 @@ public class Client {
         out.flush();
     }
 
+    // Construtor para atuadores: indica o tipo de ordem que subscrevem
+    public Client(String ip, int port, Type type, Areas area, TipoOrdem tipoOrdem) throws IOException, ClassNotFoundException {
+        this(ip, port, type, area);
+        this.tipoOrdem = tipoOrdem;
+    }
+
     public Type getType(){
         return type;
     }
@@ -48,8 +55,8 @@ public class Client {
         return area;
     }
 
-    public synchronized void registerWithServer(Category... subscricoes) throws IOException, ClassNotFoundException {
-        sendEvent(new RegistrationEvent(this.area, this.type, subscricoes));
+    public synchronized void registerWithServer() throws IOException, ClassNotFoundException {
+        sendEvent(new RegistrationEvent(this.area, this.type, this.tipoOrdem));
         RegistrationEvent resposta = (RegistrationEvent) receiveEvent();
         if(resposta != null){
             this.deviceID = resposta.getAssignedDeviceID();

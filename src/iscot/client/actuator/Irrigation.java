@@ -3,6 +3,7 @@ package iscot.client.actuator;
 import java.awt.BorderLayout;
 import java.io.IOException;
 import java.net.UnknownHostException;
+import java.util.List;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -12,8 +13,8 @@ import javax.swing.JTextArea;
 import iscot.client.Client;
 import iscot.client.gui.IrrigationIcon;
 import iscot.enums.Areas;
-import iscot.enums.Category;
 import iscot.enums.Type;
+import iscot.enums.TipoOrdem;
 import iscot.event.AreaIrrigationOrderEvent;
 import iscot.event.Event;
 import iscot.event.ReceptionConfirmationEvent;
@@ -32,7 +33,7 @@ public class Irrigation extends Client{
 	 */
 
 	public Irrigation(String ip, int port, Areas area) throws ClassNotFoundException, IOException{
-		super(ip, port, Type.ACTUATOR, area);
+		super(ip, port, Type.ACTUATOR, area, TipoOrdem.REGA);
 	}
 
 	public static void main(String[] args) throws NumberFormatException, UnknownHostException, IOException, InterruptedException, ClassNotFoundException {
@@ -47,7 +48,7 @@ public class Irrigation extends Client{
 			Irrigation client = new Irrigation(args[0], Integer.parseInt(args[1]), area);
 			
 			// TODO register with the server
-			client.registerWithServer(Category.IRRIGATION);
+			client.registerWithServer();
 			
 			JFrame janela = new JFrame("Irrigação em "+area);
 			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -59,23 +60,19 @@ public class Irrigation extends Client{
 			painel.setLayout(new BorderLayout());
 			IrrigationIcon irrig = new IrrigationIcon();
 			painel.add(irrig,BorderLayout.CENTER);
-			janela.setContentPane(painel);
-			janela.setLocation(600, 400);
-			janela.setMinimumSize(janela.getSize());
-			janela.pack();
-			janela.setVisible(true);
 
 			//Janela de logs
 			JTextArea logs = new JTextArea(5, 30);
 			logs.setEditable(false);
 			painel.add(new JScrollPane(logs), BorderLayout.SOUTH);
-			
-			Thread.sleep(5000);
-			irrig.setAtivo(true);
+
+			janela.setContentPane(painel);
+			janela.setLocation(400,300);
+			janela.pack();
+			janela.setVisible(true);
 
 			// TODO: receive and handle messages from server
 
-			// Fase 7
 			while(true){
 				Object event = client.receiveEvent();
 				try{
@@ -83,7 +80,11 @@ public class Irrigation extends Client{
 						Thread.sleep(2000);
 						irrig.setAtiva(((AreaIrrigationOrderEvent) event).isActivate());
 						irrig.setZona(1);
-						logs.append(((AreaIrrigationOrderEvent) event).toString() + "\n");
+						client.registarAcao(((AreaIrrigationOrderEvent) event).isActivate() ? "Irrigation Ligado" : "Irrigation desligado");
+						
+						List<String> historico = client.getHistoricoAcoes();
+						logs.append(historico.get(historico.size() - 1) + "\n");
+						
 						ReceptionConfirmationEvent ack = new ReceptionConfirmationEvent(area, (Event) event, "OK");
 						ack.setDeviceID(client.getDeviceID());
 						client.sendEvent(ack);
@@ -94,24 +95,6 @@ public class Irrigation extends Client{
 					client.sendEvent(nack);
 				}
 			}
-			
-			// TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
-
-			/*
-			// TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
-
-			// Exemplo para desligar
-			Thread.sleep(3000);
-			AreaIrrigationOrderEvent ordemOff = new AreaIrrigationOrderEvent(area, false);
-			System.out.println("Ordem recebida - " + ordemOff);
-			irrig.setAtivo(ordemOff.isActivate());
-
-			// Exemplo para ligar
-			Thread.sleep(3000);
-			AreaIrrigationOrderEvent ordemOn = new AreaIrrigationOrderEvent(area, true);
-			System.out.println("Ordem recebida - " + ordemOn);
-			irrig.setAtivo(ordemOn.isActivate());
-			*/
 		}
 	}
 }

@@ -1,7 +1,7 @@
 package iscot.event;
 
 import iscot.enums.Areas;
-import iscot.enums.Category;
+import iscot.enums.TipoOrdem;
 
 // Classe que representa a leitura dos eventos e emitirão ordens de alto nível.
 public class AreaLightingOrderEvent extends HighOrderLevelEvent {
@@ -32,7 +32,7 @@ public class AreaLightingOrderEvent extends HighOrderLevelEvent {
     }
 
     @Override
-    public Category getCategory(){
-        return Category.LIGHTING;
+    public TipoOrdem getTipoOrdem() {
+        return TipoOrdem.ILUMINACAO;
     }
 }

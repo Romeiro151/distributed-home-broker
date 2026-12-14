@@ -1,7 +1,6 @@
 package iscot.event;
 
 import iscot.enums.Areas;
-import iscot.enums.Category;
 
 // Classe que representa eventos que contêm sinais emitidos pelos sensores. 
 public class GroundMoistureSensorEvent extends SensorEvent {
@@ -23,10 +22,5 @@ public class GroundMoistureSensorEvent extends SensorEvent {
     @Override
     public String toString() {
         return "Ground Moisture -[" + super.toString() +"] - Leu: " + getValue() + "%";
-    }
-
-    @Override
-    public Category getCategory() {
-        return Category.IRRIGATION;
     }
 }

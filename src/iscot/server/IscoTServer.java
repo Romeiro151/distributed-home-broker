@@ -6,6 +6,7 @@ import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+
 import iscot.ModifiedCountDownLatch;
 import iscot.enums.Type;
 import iscot.event.Event;
@@ -20,8 +21,10 @@ public class IscoTServer {
     private final int porto;
     private int numeroProxID = 1;
     private List<ClientHandler> clientesConectados = new ArrayList<>();
-    private final Topic topicoSensor = new Topic("SENSOR", Type.DECIDER, CAPACIDADE);
-    private final Topic topicoOrdens = new Topic("HIGHLEVELORDER", Type.ACTUATOR, CAPACIDADE);
+
+    // Um tópico por tipo de evento: cada um tem a sua fila bloqueante, o seu latch e a sua thread
+    private final Topic topicoSensor = new Topic("SENSOR", Type.DECIDER, 20);
+    private final Topic topicoOrdens = new Topic("HIGHLEVEL", Type.ACTUATOR, 20);
 
     public IscoTServer(int porto){
         this.porto = porto;
@@ -29,17 +32,8 @@ public class IscoTServer {
 
     public void startServing() throws IOException {
 
-        // Cria-se uma Thread dedicada a tratamento dos eventos de cada tópico.
-        for(Topic topico : new Topic[]{topicoSensor, topicoOrdens}){
-            Thread eventProcesser = new Thread (() ->{
-                try{
-                    processEvents(topico);
-                }catch (InterruptedException e){
-                    Thread.currentThread().interrupt();
-                }
-            }, "Tópico - " + topico.getNome());
-            eventProcesser.start();
-        }
+        iniciarThreadTopic(topicoSensor);
+        iniciarThreadTopic(topicoOrdens);
 
         // Inicialização do Server.
         ServerSocket socket = new ServerSocket(porto);
@@ -48,7 +42,7 @@ public class IscoTServer {
             while(true){
                 Socket socketParaCliente = socket.accept();
                 System.out.println("[IscoT Server] - Nova ligação recebida e aceite em " + socketParaCliente.getInetAddress());
-
+                
                 //Start do servidor dedicado para o cliente
                 ClientHandler client = new ClientHandler(socketParaCliente, this);
                 client.start();
@@ -58,12 +52,20 @@ public class IscoTServer {
         }
     }
 
-    // Função usada pela Thread.
-    public void processEvents(Topic topico) throws InterruptedException{
+    private void iniciarThreadTopic(Topic t) {
+        Thread thread = new Thread(() -> {
+            try{
+                processTopic(t);
+            } catch (InterruptedException e){
+                Thread.currentThread().interrupt();
+            }
+        }, "Topico-" + t.getNome());
+        thread.start();
+    }
 
-        // Tenta retirar o primeiro evento da BlockedQueue
+    private void processTopic(Topic t) throws InterruptedException {
         while(!Thread.currentThread().isInterrupted()) {
-            Event evento = topico.next();
+            Event evento = t.proximoEvento();                        // bloqueia se a fila estiver vazia
 
             List<ClientHandler> destinatarios = new ArrayList<>();
 
@@ -76,35 +78,28 @@ public class IscoTServer {
                     }
                 }else if(evento instanceof HighOrderLevelEvent){
                     for (ClientHandler c : clientesConectados){
-                        if(c.getClientType() == Type.ACTUATOR && Objects.equals(c.getArea(),evento.getArea())){
+                        if(c.getClientType() == Type.ACTUATOR && Objects.equals(c.getArea(),evento.getArea())
+                                && c.getTipoOrdem() == ((HighOrderLevelEvent) evento).getTipoOrdem()){
                             destinatarios.add(c);
                         }
                     }
                 }
             }
 
-    private synchronized List<ClientHandler> getClientesEventoAtual(Event evento, Type consumidor){
-        List<ClientHandler> clientesEventoAtual = new ArrayList<>();
-        for(ClientHandler c : clientesConectados){
-            if(c.getClientType() == consumidor && Objects.equals(c.getArea(), evento.getArea()) && c.subscribes(evento)){
-                clientesEventoAtual.add(c);
+            if(destinatarios.isEmpty()){
+                System.out.println("[Tópico " + t.getNome() + "] Sem clientes subscritos, evento descartado: " + evento);
+                continue;
             }
+
+            ModifiedCountDownLatch latch = new ModifiedCountDownLatch(destinatarios.size());
+            t.iniciar(evento, destinatarios, latch);
+            latch.await(TEMPO_ESPERA_COUNTDOWN);
+            t.terminar();
         }
-        return clientesEventoAtual;
     }
 
-    private Topic getEventTopic(Event evento){
-        if(evento instanceof SensorEvent) return topicoSensor;
-        if(evento instanceof HighOrderLevelEvent) return topicoOrdens;
-        return null;
-    }
 
-    private Topic getConsumerTopic(ClientHandler clienteEventoAtual){
-        if(clienteEventoAtual.getClientType() == Type.DECIDER) return topicoSensor;
-        if(clienteEventoAtual.getClientType() == Type.ACTUATOR) return topicoOrdens;
-        return null;
-    }
-
+    // Gera o ID para o cliente conectado e incrementa
     public synchronized String generateDeviceID(String prefix){
         return prefix + "-" + (numeroProxID++);
     }
@@ -116,25 +111,26 @@ public class IscoTServer {
                 System.out.println("[IscoT Server] - Confirmação ignorada de [" + client.getDeviceId() + "]: o evento já não está à cabeça do tópico " + topicoOrdens.getNome());
             }else if(event.getStatus().equals("OK")){
                 System.out.println("Ordem confirmada pelo: [" + client.getDeviceId() + " | " + event.getArea() + "] " + event);
+            }else{
+                System.out.println("Timeout - [" + client.getDeviceId() + " | " + event.getArea() + "] não executou em nenhum momento a ordem: " + event.getEvent());
             }
             return true;
         }
-        else if("NOK".equals(status)){
-            if(!topicoOrdens.isCurrentEvent(event.getEvent())){
-                System.out.println("[IscoT Server] - NOK ignorado de [" + client.getDeviceId() + "]: o evento já não está à cabeça do tópico.");
+        else if(event.getStatus().equals("NOK")){
+            if(!topicoOrdens.isEventoAtual(event.getEvent())){
+                // O evento já saiu da fila: não vale a pena retransmitir
+                System.out.println("[IscoT Server] - NOK ignorado de [" + client.getDeviceId() + "]: o evento já não está à cabeça do tópico " + topicoOrdens.getNome());
                 return true;
             }
-            System.out.print("Ordem não executada pelo: [" + client.getDeviceId() + " | " + event.getArea() + "] Retransmissão: " + event);
+            System.out.println("Ordem não executada pelo: [" + client.getDeviceId() + " | " + event.getArea() + "] Retransmissão: " + event);
         }
         return false;
     }
 
     // Adiciona evento no servidor a ser tratado (Fase 7)
-    // Não é synchronized: o publish pode bloquear (fila cheia) e não pode ficar com o lock do servidor,
-    // senão a thread do tópico não consegue escolher os destinatários e esvaziar a fila (deadlock).
-    public void addEvent(Event event) throws InterruptedException{
+    public void addEvent(Event event) throws InterruptedException {
         ClientHandler cliente = null;
-        synchronized (this){
+        synchronized(clientesConectados){    
             for(ClientHandler c : clientesConectados){
                 if(Objects.equals(c.getDeviceId(), event.getDeviceID())){
                     cliente = c;
@@ -147,11 +143,19 @@ public class IscoTServer {
             return;
         }
 
-        if((cliente.getClientType() == Type.SENSOR && event instanceof SensorEvent) || (cliente.getClientType() == Type.DECIDER && event instanceof HighOrderLevelEvent)){
-            getEventTopic(event).publish(event);
-        }else{
+        if(!((cliente.getClientType() == Type.SENSOR && event instanceof SensorEvent) || (cliente.getClientType() == Type.DECIDER && event instanceof HighOrderLevelEvent))){
             System.err.println("[IscoT Server] - Evento rejeitado, pois o cliente: " + cliente.getDeviceId() + " (" + cliente.getClientType() + ") não pode lançar um evento " + event.getClass().getSimpleName());
+            return;
         }
+
+        //Adicionar event no respetivo topico
+        if(cliente.getClientType() == Type.SENSOR){
+            topicoSensor.addEvent(event);
+        }
+        else if(cliente.getClientType() == Type.DECIDER){
+            topicoOrdens.addEvent(event);
+        }
+
     }
 
     // Consome evento do servidor (Fase 7)
@@ -177,7 +181,6 @@ public class IscoTServer {
         clientesConectados.remove(client);
         topicoSensor.removeClient(client);
         topicoOrdens.removeClient(client);
-        topicoSensor.removeClient(client);
     }
 
 
