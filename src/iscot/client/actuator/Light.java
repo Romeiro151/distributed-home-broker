@@ -3,6 +3,7 @@ package iscot.client.actuator;
 import java.awt.BorderLayout;
 import java.io.IOException;
 import java.net.UnknownHostException;
+import java.util.List;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -81,7 +82,11 @@ public class Light extends Client{
 						if(levent.getArea() == client.getArea()){
 							light.setLigada(levent.isOn());
 							light.setIntensidade((int) levent.getIntensity());
-							logs.append(levent.toString() + "\n");
+							client.registarAcao(levent.isOn() ? "Luz Ligada" : "Luz Desligada");
+							
+							List<String> historico = client.getHistoricoAcoes();
+							logs.append(historico.get(historico.size() - 1) + "\n");
+							
 							ReceptionConfirmationEvent ack = new ReceptionConfirmationEvent(area, (Event) event, "OK");
 							ack.setDeviceID(client.getDeviceID());
 							client.sendEvent(ack);
@@ -93,22 +98,6 @@ public class Light extends Client{
 					client.sendEvent(nack);
 				}
 			}
-
-			// TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
-
-			/*
-			// Exemplo para desligar
-			Thread.sleep(3000);
-			AreaLightingOrderEvent ordemOff = new AreaLightingOrderEvent(area, false);
-			System.out.println("Ordem recebida - " + ordemOff);
-			light.setAtivo(ordemOff.isOn());
-
-			// Exemplo para ligar
-			Thread.sleep(3000);
-			AreaLightingOrderEvent ordemOn = new AreaLightingOrderEvent(area, true);
-			System.out.println("Ordem recebida - " + ordemOn);
-			light.setAtivo(ordemOn.isOn());
-			*/
 		}
 	}
 }

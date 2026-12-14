@@ -3,6 +3,7 @@ package iscot.client.actuator;
 import java.awt.BorderLayout;
 import java.io.IOException;
 import java.net.UnknownHostException;
+import java.util.List;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -75,11 +76,9 @@ public class AirConditioning extends Client{
 
 			// TODO: receive and handle messages from server
 			
-			// Fase 6
 			while(true){
 				Event event = (Event) client.receiveEvent();
 				if(event instanceof AreaTemperatureOrderEvent && ((AreaTemperatureOrderEvent) event).getType() == Type.DECIDER && ((AreaTemperatureOrderEvent) event).getArea() == client.getArea()){
-					logs.append(((AreaTemperatureOrderEvent) event).toString() + "\n");
 					Thread.sleep(1000);
 					try {
 						AirConditioningMode modo = ((AreaTemperatureOrderEvent) event).getMode();
@@ -90,6 +89,10 @@ public class AirConditioning extends Client{
 						}
 						ac.setModo(modo);
 						client.registarAcao(ligar ? "AC Ligado (" + modo + ")" : "AC desligado");
+						
+						List<String> historico = client.getHistoricoAcoes();
+						logs.append(historico.get(historico.size() - 1) + "\n");
+						
 						ReceptionConfirmationEvent ack = new ReceptionConfirmationEvent(area, event, "OK");
 						ack.setDeviceID(client.getDeviceID());
 						client.sendEvent(ack);
@@ -102,23 +105,6 @@ public class AirConditioning extends Client{
 					
 				}
 			}
-			
-			// TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
-
-			/*
-			// Exemplo desligado
-			Thread.sleep(3000);
-			AreaTemperatureOrderEvent ordemOff = new AreaTemperatureOrderEvent(area, AirConditioningMode.Desligado);
-			System.out.println("Ordem recebida - " + ordemOff);
-			ac.setAtivo(false);
-
-			// Exemplo ligado em qualquer modo
-			Thread.sleep(3000);
-			AreaTemperatureOrderEvent ordemOn = new AreaTemperatureOrderEvent(area, AirConditioningMode.Frio); // Escolhemos frio aqui, mas pode qualquer outro exceto "Desligado"
-			System.out.println("Ordem recebida - " + ordemOn);
-			ac.setAtivo(true);
-			*/
-
 		}
 	}
 }

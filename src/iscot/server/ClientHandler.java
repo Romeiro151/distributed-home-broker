@@ -86,24 +86,7 @@ public class ClientHandler extends Thread {
         out.writeObject(eventoCliente);
         out.flush();
 
-        // Fase 6
-        /*
-        while (true) {
-            Object objeto = in.readObject();
-            System.out.println("[" + deviceId + "] Evento Recebido: " + objeto);
-            ArrayList<ClientHandler> dests = new ArrayList<>();
-            if(objeto instanceof Event){
-                dests = (ArrayList<ClientHandler>) server.eventHandler((Event) objeto, clientType);
-            }
-            if(dests != null){
-                for(ClientHandler c : dests){
-                    c.out.reset();
-                    c.out.writeObject(objeto);
-                }
-            }
-        }
-        */
-
+        
         // Fase 7
         if(clientType == Type.ACTUATOR || clientType == Type.DECIDER){
             consumerThread = new Thread(() -> {

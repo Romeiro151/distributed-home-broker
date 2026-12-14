@@ -43,17 +43,6 @@ public class VentilatorDecider extends Client{
                     }
                 }
             }
-
-            /*
-            // Receção da leitura do  sensor
-            Thread.sleep(3000);
-            HumiditySensorEvent hse = new HumiditySensorEvent(area, 80.3);
-            System.out.println("Recebi a leitura de " + hse);
-
-            boolean on = hse.getValue() > 75;
-            AreaVentilationOrderEvent ordemParaAtuador = new AreaVentilationOrderEvent(area, on);
-            System.out.println("Emitiu-se a ordem para  " + ordemParaAtuador);
-            */
         }
     }
 }

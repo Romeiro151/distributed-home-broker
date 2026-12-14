@@ -3,6 +3,7 @@ package iscot.client.actuator;
 import java.awt.BorderLayout;
 import java.io.IOException;
 import java.net.UnknownHostException;
+import java.util.List;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -80,7 +81,11 @@ public class Ventilator extends Client{
 						AreaVentilationOrderEvent vevent = (AreaVentilationOrderEvent) event;
 						if(vevent.getArea().equals(client.getArea())){
 							ventilator.setAtivo(vevent.isActivate());
-							logs.append(vevent.toString() + "\n");
+							client.registarAcao(vevent.isActivate() ? "Ventilator Ligado" : "Ventilator Desligado");
+							
+							List<String> historico = client.getHistoricoAcoes();
+							logs.append(historico.get(historico.size() - 1) + "\n");
+							
 							ReceptionConfirmationEvent ack = new ReceptionConfirmationEvent(area, (Event) event, "OK");
 							ack.setDeviceID(client.getDeviceID());
 							client.sendEvent(ack);
@@ -92,22 +97,6 @@ public class Ventilator extends Client{
 					client.sendEvent(nack);
 				}
 			}
-			
-			// TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
-
-			/*
-			//Exemplo para desligar
-			Thread.sleep(3000);
-			AreaVentilationOrderEvent ordemOff = new AreaVentilationOrderEvent(area, false);
-			System.out.println("Ordem recebida - " + ordemOff);
-			ventilator.setAtivo(ordemOff.isActivate());
-
-			//Exemplo para ligar
-			Thread.sleep(3000);
-			AreaVentilationOrderEvent ordemOn = new AreaVentilationOrderEvent(area, true);
-			System.out.println("Ordem recebida - " + ordemOn);
-			ventilator.setAtivo(ordemOn.isActivate());
-			*/
 		}
 	}
 }

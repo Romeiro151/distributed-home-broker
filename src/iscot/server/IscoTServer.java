@@ -129,10 +129,12 @@ public class IscoTServer {
     // Adiciona evento no servidor a ser tratado (Fase 7)
     public void addEvent(Event event) throws InterruptedException {
         ClientHandler cliente = null;
-        for(ClientHandler c : clientesConectados){
-            if(Objects.equals(c.getDeviceId(), event.getDeviceID())){
-                cliente = c;
-                break;
+        synchronized(clientesConectados){    
+            for(ClientHandler c : clientesConectados){
+                if(Objects.equals(c.getDeviceId(), event.getDeviceID())){
+                    cliente = c;
+                    break;
+                }
             }
         }
         if(cliente == null){

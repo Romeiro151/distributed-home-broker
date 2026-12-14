@@ -7,7 +7,6 @@ import iscot.enums.AirConditioningMode;
 import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.event.AreaTemperatureOrderEvent;
-import iscot.event.AreaVentilationOrderEvent;
 import iscot.event.HumiditySensorEvent;
 import iscot.event.TemperatureSensorEvent;
 
@@ -29,70 +28,46 @@ public class AirConditioningDecider extends Client{
 
             // register with the server
             client.registerWithServer();
+            
 
-            /*
-            // Receção da leitura do  sensor
-            Thread.sleep(3000);
-            TemperatureSensorEvent tse = new TemperatureSensorEvent(area, 30.0);
-            System.out.println("Recebi a leitura de " + tse);
+            AirConditioningMode modoTemperatura = null; // null = ainda sem leitura de temperatura
+            boolean humidadeAlta = false;
 
-            // Exemplo de ordem a dar ao atuador para usar o modo "Frio" do AC
-            boolean quente = tse.getValue() > 25;
-            if(quente){
-                AreaTemperatureOrderEvent ordemParaAtuador = new AreaTemperatureOrderEvent(area, AirConditioningMode.Frio);
-                System.out.println("Emitiu-se a ordem de refrescar para  " + ordemParaAtuador);
-            }
-
-            // Exemplo de ordem a dar ao atuador para usar o modo "Aquecimento" do AC
-            boolean frio = tse.getValue() < 20;
-            if(frio){
-                AreaTemperatureOrderEvent ordemParaAtuador = new AreaTemperatureOrderEvent(area, AirConditioningMode.Aquecimento);
-                System.out.println("Emitiu-se a ordem de aquecer para  " + ordemParaAtuador);
-            }
-
-            // Exemplo de ordem a dar ao atuador para usar o modo "Ventilação" do AC
-            boolean boaTemperatura = tse.getValue() > 20 && tse.getValue() < 25;
-            if(boaTemperatura){
-                AreaTemperatureOrderEvent ordemParaAtuador = new AreaTemperatureOrderEvent(area, AirConditioningMode.Aquecimento);
-                System.out.println("Emitiu-se a ordem de ventilar para  " + ordemParaAtuador);
-            }*/
-
-            // Fase 6
             while(true){
 				Object event = client.receiveEvent();
-				if(event instanceof TemperatureSensorEvent){
-                    if(((TemperatureSensorEvent) event).getArea() == client.getArea()){
-                        if(((TemperatureSensorEvent) event).getValue() >= 30){
-                            AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Frio);
-                            client.sendEvent(order);
-                        }
-                        else if(((TemperatureSensorEvent) event).getValue() < 16){
-                            AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Aquecimento);
-                            client.sendEvent(order);
-                        }
-                        else if(((TemperatureSensorEvent) event).getValue() >= 16 && ((TemperatureSensorEvent) event).getValue() < 30){
-                            AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Desligado);
-                            client.sendEvent(order);
-                        }
-                        else{
-                            AreaTemperatureOrderEvent order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Ventilacao);
-                            client.sendEvent(order);
-                        }
+
+                if(event instanceof TemperatureSensorEvent t && t.getArea() == area){
+                    double v = t.getValue();
+                    if(v >= 30){
+                        modoTemperatura = AirConditioningMode.Frio;
+                    } 
+                    else if(v < 16){
+                        modoTemperatura = AirConditioningMode.Aquecimento;
+                    } 
+                    else {
+                        modoTemperatura = AirConditioningMode.Desligado;
                     }
-					
-				}
-                else if(event instanceof HumiditySensorEvent){
-                    HumiditySensorEvent hevent = ((HumiditySensorEvent) event);
-                    AreaTemperatureOrderEvent order;
-                    if(hevent.getArea().equals(client.getArea())){
-                        if(hevent.getValue() > 60){
-                            order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Ventilacao);
-                            client.sendEvent(order);
-                        } else {
-                            order = new AreaTemperatureOrderEvent(area, AirConditioningMode.Desligado);
-                            client.sendEvent(order);
-                        }
-                    }
+                } 
+                else if(event instanceof HumiditySensorEvent h && h.getArea() == area){
+                    humidadeAlta = h.getValue() > 60;
+                } 
+                else {
+                    continue;
+                }
+
+                AirConditioningMode modo;
+                if(modoTemperatura == AirConditioningMode.Frio || modoTemperatura == AirConditioningMode.Aquecimento){
+                    modo = modoTemperatura;                  // a temperatura tem prioridade
+                }
+                else if(humidadeAlta){
+                    modo = AirConditioningMode.Ventilacao;   // só ventila se não aquece nem arrefece
+                } 
+                else {
+                    modo = modoTemperatura;                  // Desligado, Ventilacao ou null
+                }
+
+                if (modo != null){
+                    client.sendEvent(new AreaTemperatureOrderEvent(area, modo));
                 }
 			}
         }
