@@ -3,6 +3,7 @@ package iscot.client.actuator;
 import java.awt.BorderLayout;
 import java.io.IOException;
 import java.net.UnknownHostException;
+import java.util.List;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -12,8 +13,8 @@ import javax.swing.JTextArea;
 import iscot.client.Client;
 import iscot.client.gui.LightIcon;
 import iscot.enums.Areas;
-import iscot.enums.Category;
 import iscot.enums.Type;
+import iscot.enums.TipoOrdem;
 import iscot.event.AreaLightingOrderEvent;
 import iscot.event.Event;
 import iscot.event.ReceptionConfirmationEvent;
@@ -32,7 +33,7 @@ public class Light extends Client{
 	 */
 
 	public Light(String ip, int port, Areas area) throws ClassNotFoundException, IOException{
-		super(ip, port, Type.ACTUATOR, area);
+		super(ip, port, Type.ACTUATOR, area, TipoOrdem.ILUMINACAO);
 	}
 
 	public static void main(String[] args) throws NumberFormatException, UnknownHostException, IOException, InterruptedException, ClassNotFoundException {
@@ -46,7 +47,7 @@ public class Light extends Client{
 			Light client = new Light(args[0], Integer.parseInt(args[1]), area);
 			
 			// TODO register with the server
-			client.registerWithServer(Category.LIGHTING);
+			client.registerWithServer();
 
 			JFrame janela = new JFrame("Luz em "+area);
 			janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -58,20 +59,16 @@ public class Light extends Client{
 			painel.setLayout(new BorderLayout());
 			LightIcon light = new LightIcon();
 			painel.add(light,BorderLayout.CENTER);
-			janela.setContentPane(painel);
-			janela.setLocation(600, 400);
-			janela.setMinimumSize(janela.getSize());
-			janela.pack();
-			janela.setVisible(true);
 			
 			//Janela de logs
 			JTextArea logs = new JTextArea(5, 30);
 			logs.setEditable(false);
 			painel.add(new JScrollPane(logs), BorderLayout.SOUTH);
-			
-			Thread.sleep(5000);
-			light.setAtivo(true);
 
+			janela.setContentPane(painel);
+			janela.setLocation(0, 0);
+			janela.pack();
+			janela.setVisible(true);
 			// TODO: receive and handle messages from server
 			
 			while(true){
@@ -82,7 +79,11 @@ public class Light extends Client{
 						if(levent.getArea() == client.getArea()){
 							light.setLigada(levent.isOn());
 							light.setIntensidade((int) levent.getIntensity());
-							logs.append(levent.toString() + "\n");
+							client.registarAcao(levent.isOn() ? "Luz Ligada" : "Luz Desligada");
+							
+							List<String> historico = client.getHistoricoAcoes();
+							logs.append(historico.get(historico.size() - 1) + "\n");
+							
 							ReceptionConfirmationEvent ack = new ReceptionConfirmationEvent(area, (Event) event, "OK");
 							ack.setDeviceID(client.getDeviceID());
 							client.sendEvent(ack);
@@ -94,22 +95,6 @@ public class Light extends Client{
 					client.sendEvent(nack);
 				}
 			}
-
-			// TODO: for first phase: create an appropriate event hardcoded locally and change the GUI accordingly
-
-			/*
-			// Exemplo para desligar
-			Thread.sleep(3000);
-			AreaLightingOrderEvent ordemOff = new AreaLightingOrderEvent(area, false);
-			System.out.println("Ordem recebida - " + ordemOff);
-			light.setAtivo(ordemOff.isOn());
-
-			// Exemplo para ligar
-			Thread.sleep(3000);
-			AreaLightingOrderEvent ordemOn = new AreaLightingOrderEvent(area, true);
-			System.out.println("Ordem recebida - " + ordemOn);
-			light.setAtivo(ordemOn.isOn());
-			*/
 		}
 	}
 }

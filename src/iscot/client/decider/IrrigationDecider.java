@@ -4,7 +4,6 @@ import java.io.IOException;
 
 import iscot.client.Client;
 import iscot.enums.Areas;
-import iscot.enums.Category;
 import iscot.enums.Type;
 import iscot.event.AreaIrrigationOrderEvent;
 import iscot.event.GroundMoistureSensorEvent;
@@ -26,7 +25,7 @@ public class IrrigationDecider extends Client{
 			IrrigationDecider client = new IrrigationDecider(args[0], Integer.parseInt(args[1]), area);
 
             // register with the server
-            client.registerWithServer(Category.IRRIGATION);
+            client.registerWithServer();
 
             while(true){
                 Object event = client.receiveEvent();
@@ -44,18 +43,6 @@ public class IrrigationDecider extends Client{
                     }
                 }
             }
-
-            /*
-            // Receção da leitura do sensor
-            Thread.sleep(3000);
-            GroundMoistureSensorEvent gmse = new GroundMoistureSensorEvent(area, 10.5);
-            System.out.println("Recebi a leitura de " + gmse);
-
-            // Envio da ordem para atuador
-            boolean on = gmse.getValue() < 40;
-            AreaIrrigationOrderEvent ordemParaAtuador = new AreaIrrigationOrderEvent(area, on);
-            System.out.println("Imitiu-se a ordem para" + ordemParaAtuador );
-            */
         }
     }
 

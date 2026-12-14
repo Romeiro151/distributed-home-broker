@@ -2,15 +2,12 @@ package iscot.event;
 
 import iscot.enums.Areas;
 import iscot.enums.Type;
-import iscot.enums.Category;
-
-import java.util.EnumSet;
-import java.util.Set;
+import iscot.enums.TipoOrdem;
 
 public class RegistrationEvent extends Event {
     private Type type;                                                      // Tipo de cliente remoto enum Type
     private String assignedDeviceID;
-    private Set<Category> subscricoes = EnumSet.noneOf(Category.class);
+    private TipoOrdem tipoOrdem;                                            // só usado pelos atuadores
 
     // Construtor usando a classe topo (Event) e adicionando o Type, uma vez que esta classe serve para
     // registar o tipo de evento
@@ -19,21 +16,19 @@ public class RegistrationEvent extends Event {
         this.type = type;
     }
 
+    // Construtor para atuadores: indica que tipo de ordem quer receber
+    public RegistrationEvent(Areas area, Type type, TipoOrdem tipoOrdem) {
+        this(area, type);
+        this.tipoOrdem = tipoOrdem;
+    }
+
+    public TipoOrdem getTipoOrdem() {
+        return tipoOrdem;
+    }
+
     // Getter do enum Type
     public Type getType() {
         return type;
-    }
-
-    public RegistrationEvent(Areas area, Type type, Category... subscricoes){
-        this(area,type);
-        for( Category c : subscricoes){
-            this.subscricoes.add(c);
-        }
-    }
-
-    // Getter das categorias subscritas
-    public Set<Category> getSubscricoes(){
-        return subscricoes;
     }
 
     // Getter da String ID

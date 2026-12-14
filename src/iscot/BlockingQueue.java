@@ -15,32 +15,32 @@ public class BlockingQueue<T> {
 
     public synchronized void put(T evento) throws InterruptedException {
         while(elementos.size() >= capacidade){
-            wait(); // espera até haver espaço
+            wait();
         }
 
         elementos.addLast(evento);
-        notifyAll(); // avisa quem espera por um evento
+        notifyAll();
     }
 
     public synchronized T take() throws InterruptedException {
         while(elementos.isEmpty()){
-            wait(); // espera até haver um evento
+            wait();
         }
 
         T elemento = elementos.removeFirst();
-        notifyAll(); // avisa quem espera por espaço
+        notifyAll();
         return elemento;
     }
 
     public synchronized T peek() throws InterruptedException {
         while(elementos.isEmpty()){
-            wait(); // espera até haver um evento
+            wait();
         }
-
-        return elementos.peekFirst(); // devolve null se estiver vazia
+        
+        return elementos.peekFirst();
     }
 
-    public synchronized boolean isEmpty(){
+    public boolean isEmpty(){
         return elementos.isEmpty();
     }
 }
