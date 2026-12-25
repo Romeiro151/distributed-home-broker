@@ -157,8 +157,6 @@ java -cp bin iscot.client.actuator.AirConditioning localhost 8080 Kitchen
 java -cp bin iscot.client.sensor.TemperatureSensor localhost 8080 Kitchen
 ```
 
-**5. Try it.** Move the temperature slider to 30 ºC or more, and the air conditioning window switches to cooling. The server terminal shows the reading, the order and the confirmation.
-
 ## Project structure
 
 ```
@@ -175,6 +173,16 @@ src/iscot/
 ├── BlockingQueue.java            Bounded blocking queue
 └── ModifiedCountDownLatch.java   Countdown latch with timeout
 ```
+
+## Known limitations
+
+This is an academic project, meant to run on a trusted network:
+
+- Clients are identified but not authenticated: anyone who can reach the server can register as any type of device.
+- Traffic is not encrypted. TLS would be the natural next step.
+- Messages use Java serialization, which is unsafe with untrusted clients. A format such as JSON with strict validation, or deserialization filters, would reduce that risk.
+- Events are kept only in memory, so they are lost if the server stops.
+- An order that is not confirmed within 3 seconds is not queued again.
 
 ## What this project taught
 
