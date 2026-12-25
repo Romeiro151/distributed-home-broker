@@ -6,7 +6,6 @@ import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-
 import iscot.ModifiedCountDownLatch;
 import iscot.enums.Type;
 import iscot.event.Event;
@@ -98,7 +97,6 @@ public class IscoTServer {
         }
     }
 
-
     // Gera o ID para o cliente conectado e incrementa
     public synchronized String generateDeviceID(String prefix){
         return prefix + "-" + (numeroProxID++);
@@ -130,7 +128,7 @@ public class IscoTServer {
     // Adiciona evento no servidor a ser tratado (Fase 7)
     public void addEvent(Event event) throws InterruptedException {
         ClientHandler cliente = null;
-        synchronized(clientesConectados){    
+        synchronized(this){
             for(ClientHandler c : clientesConectados){
                 if(Objects.equals(c.getDeviceId(), event.getDeviceID())){
                     cliente = c;
